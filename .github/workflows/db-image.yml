@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Cargar versiones SCA
-        run: cat .sca-tools.env >> "$GITHUB_ENV"
+        run: grep -vE "^\s*(#|$)" .sca-tools.env >> "$GITHUB_ENV"
 
       - name: Resolve version
         id: version

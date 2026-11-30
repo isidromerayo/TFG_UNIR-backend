@@ -118,7 +118,7 @@ jobs:
 
       - name: Cargar versiones SCA
         if: inputs.dry_run == false
-        run: cat .sca-tools.env >> "$GITHUB_ENV"
+        run: grep -vE "^\s*(#|$)" .sca-tools.env >> "$GITHUB_ENV"
 
       - name: Build release jar
         if: inputs.dry_run == false
