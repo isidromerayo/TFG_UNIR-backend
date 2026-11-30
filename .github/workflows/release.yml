@@ -116,13 +116,19 @@ jobs:
         if: inputs.dry_run == false
         run: git checkout "v${{ inputs.release_version }}"
 
+      - name: Cargar versiones SCA
+        if: inputs.dry_run == false
+        run: cat .sca-tools.env >> "$GITHUB_ENV"
+
       - name: Build release jar
         if: inputs.dry_run == false
         run: ./mvnw -B clean package -DskipTests
 
+      # Mismos build-args que scripts/publish-images.sh: la imagen escaneada
+      # debe ser idéntica byte a byte a la que se va a publicar.
       - name: Build image for SCA scan
         if: inputs.dry_run == false
-        run: docker build -f Dockerfile -t "local/backend-sca:${{ inputs.release_version }}" .
+        run: docker build -f Dockerfile --build-arg VERSION=${{ inputs.release_version }} -t "local/backend-sca:${{ inputs.release_version }}" .
 
       - name: Scan image with Grype
         if: inputs.dry_run == false
@@ -134,7 +140,7 @@ jobs:
           fail-build: true
           output-format: json
           output-file: grype-release.json
-          grype-version: v0.122.1
+          grype-version: v${{ env.GRYPE_VERSION }}
 
       - name: Publish Docker image
         if: inputs.dry_run == false

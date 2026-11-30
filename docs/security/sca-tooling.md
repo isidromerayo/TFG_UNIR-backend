@@ -2,9 +2,10 @@
 
 ## Versiones
 
-`.sca-tools.env` declara `SYFT_VERSION` y `GRYPE_VERSION`. El workflow
-`.github/workflows/sca.yml` las pasa como `syft-version` y `grype-version`, y
-`scripts/security-check.sh` comprueba que las versiones locales coinciden.
+`.sca-tools.env` es la **fuente única** de `SYFT_VERSION` y `GRYPE_VERSION`. Los workflows
+`sca.yml`, `release.yml` y `db-image.yml` la cargan tras el checkout con
+`cat .sca-tools.env >> "$GITHUB_ENV"` y la pasan como `syft-version`/`grype-version` (no se fijan
+literales en los workflows); `scripts/security-check.sh` comprueba que las versiones locales coinciden.
 
 ## Imágenes base fijadas
 

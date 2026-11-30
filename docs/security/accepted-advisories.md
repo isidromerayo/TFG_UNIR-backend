@@ -54,5 +54,6 @@ falla si una regla de `.grype.yaml` no tiene entrada en el registro.
 }
 ```
 
-Estado a 2026-10-30: **sin advisories aceptados**. El classpath no tiene vulnerabilidades reales
-pendientes (última revisión: 2026-10-30, `docs/security/informe-vulnerabilidades-2026-10-30.md`).
+Estado a 2026-11-30: **1 advisory aceptado** (CVE-2026-133325, arriba). Excepto esa excepción
+auditada, el classpath no tiene vulnerabilidades reales pendientes (últimas revisiones:
+`docs/security/informe-vulnerabilidades-2026-11-30.md` y `informe-vulnerabilidades-2026-10-30.md`).

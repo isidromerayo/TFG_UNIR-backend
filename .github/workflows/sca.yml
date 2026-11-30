@@ -16,9 +16,8 @@ on:
 permissions:
   contents: read
 
-env:
-  SYFT_VERSION: 1.57.2
-  GRYPE_VERSION: 0.122.1
+# Las versiones de Syft/Grype viven SOLO en .sca-tools.env; cada job la carga
+# con `cat .sca-tools.env >> "$GITHUB_ENV"` tras el checkout.
 
 jobs:
   repository:
@@ -28,6 +27,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cargar versiones SCA
+        run: cat .sca-tools.env >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -95,6 +97,13 @@ jobs:
           - spring-backend-tfg
           - postgres-tfg
     steps:
+      # Solo para leer .sca-tools.env: el escaneo se hace contra el registry, no contra el código.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cargar versiones SCA
+        run: cat .sca-tools.env >> "$GITHUB_ENV"
+
       - name: Scan published image with Grype
         id: grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
@@ -138,6 +147,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cargar versiones SCA
+        run: cat .sca-tools.env >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

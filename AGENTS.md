@@ -239,11 +239,14 @@ These entries are flagged by the CPE matcher but do **not** affect the project:
 Regla: un CVE sin versión parcheada publicada sólo puede "aceptarse" con una entrada en
 `docs/security/accepted-advisories.md` (motivo, alcance y ruta de dependencia). Se revisa en cada
 iteración con `./scripts/check-accepted-advisories.sh` (paso *Accepted advisories recheck* de
-`owasp-dependency-check-maven.yml`): consulta OSV y **falla** en cuanto aparezca una versión
+`owasp-dependency-check-maven.yml`): consulta OSV —o Maven Central para las entradas `source: grype`,
+que OSV aún no indexa— y **falla** en cuanto aparezca una versión
 parcheada para el paquete Maven afectado; entonces se sube la dependencia (o el override de Boot) y
 se borra la entrada. No confundir con los falsos positivos de CPE de arriba: ahí no hay nada que
 parchear.
-Estado actual: **0 advisories aceptados**.
+Estado actual: **1 advisory aceptado** — CVE-2026-133325 (`tomcat-embed-core` 11.0.29, cluster
+TLS-PSK no aplicable a este despliegue; fix 11.0.30 sin publicar). Caduca automáticamente con el
+recheck cuando 11.0.30 aparezca en Maven Central.
 
 ## Skills
 Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `java-spring-development`, `xp-tdd-practices`, `testing-standards`, `action-tdd`, `task-validate`, `task-testing-review`
