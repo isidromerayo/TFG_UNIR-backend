@@ -36,6 +36,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Cargar versiones SCA
+        run: grep -vE "^\s*(#|$)" .sca-tools.env >> "$GITHUB_ENV"
+
       - name: Resolve version
         id: version
         env:
@@ -59,6 +62,24 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Build image for SCA scan
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          docker build -f Dockerfile-db-postgresql \
+            -t "local/postgres-tfg-sca:${VERSION}" .
+
+      - name: Scan image with Grype
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: local/postgres-tfg-sca:${{ steps.version.outputs.value }}
+          severity-cutoff: high
+          only-fixed: true
+          fail-build: true
+          output-format: json
+          output-file: grype-release.json
+          grype-version: v${{ env.GRYPE_VERSION }}
 
       - name: Build and push
         env:

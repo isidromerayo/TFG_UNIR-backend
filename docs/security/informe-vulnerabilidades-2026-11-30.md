@@ -69,6 +69,22 @@ Este fix llega al registro Docker Hub (`spring-backend-tfg`) con la release **0.
 publicación, las imágenes `0.7.6`/`latest` contienen Boot 4.1.2 (CVEs del rango afectado, sin
 explotabilidad conocida dada la configuración, ver triaje).
 
+### Hallazgo posterior: Tomcat 11.0.27 (Grype sobre el JAR)
+
+El gate SCA (`sca.yml`, Grype sobre `target/backend.jar`) detectó que Boot 4.1.3 mantiene
+**Tomcat 11.0.27**, afectado por **CVE-2026-116561** y **CVE-2026-118028** (CRITICAL) y 6 HIGH,
+corregidos en **11.0.29**. OSV y Trivy no lo veían porque escanean `pom.xml`/transitivas declaradas,
+no el contenedor embebido empaquetado.
+
+Remediado con `<tomcat.version>11.0.29</tomcat.version>` en `pom.xml`. Verificación:
+`./mvnw help:evaluate -Dexpression=tomcat.version -DforceStdout` → `11.0.29`.
+
+Tras el pin queda **CVE-2026-133325** (cluster Tomcat con TLS-PSK + TLS 1.3), cuyo fix 11.0.30
+Apache marca como *“not yet released”* y Maven Central devuelve 404. No aplica a este despliegue (sin
+clustering ni TLS-PSK). Se acepta como excepción auditable en `.grype.yaml` +
+`accepted-advisories.md` (`source: grype`); el script comprueba Maven Central y fallará solo cuando
+11.0.30 se publique.
+
 ## Estado final
 
 **0 vulnerabilidades explotables** en el classpath tras el bump. Los advisories del 19/11 quedan

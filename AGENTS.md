@@ -2,7 +2,8 @@
 
 ## Stack
 - Java 21 + Spring Boot 4.1.3 + Maven 3.10.1 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
-- Spring Framework 7.0.11, Spring Security 7.1.3, Tomcat 11.0.27 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
+- Spring Framework 7.0.11, Spring Security 7.1.3 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
+- **Tomcat 11.0.29 por override** (`<tomcat.version>`): Boot 4.1.3 mantiene 11.0.27, afectado por CVE-2026-116561 / CVE-2026-118028 (CRITICAL) y 6 HIGH corregidos en 11.0.29 (detectado por Grype sobre el JAR, no por OSV/Trivy)
 - Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.0 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
@@ -188,6 +189,14 @@ Framework 7.0.0–7.0.10 — solo aplica a WebFlux con relay), **CVE-2026-59410*
 Con el bump se retiraron además los dos overrides provisionales de noviembre (`jackson-databind` 3.1.8
 AIKIDO-2026-829966, absorbido por el BOM, y `spring-boot-security` 4.1.3 del PR #199).
 Informe: `docs/security/informe-vulnerabilidades-2026-11-30.md`.
+**Grype (SCA) — 30/11/2026**: el escaneo del JAR empaquetado detectó **Tomcat 11.0.27** con
+**CVE-2026-116561** y **CVE-2026-118028** (CRITICAL) y 6 HIGH, corregidos en **11.0.29**. OSV y
+Trivy no lo veían porque escanean `pom.xml`/transitivas declaradas, no el contenedor embebido
+empaquetado. Remedado con `<tomcat.version>11.0.29</tomcat.version>` en `pom.xml`.
+El único hallazgo restante, **CVE-2026-133325** (cluster TLS-PSK + TLS 1.3, no aplicable a este
+despliegue; fix 11.0.30 *not yet released*), se acepta como excepción en `.grype.yaml` +
+`accepted-advisories.md` (`source: grype`). El script la expira automáticamente en cuanto 11.0.30
+aparezca en Maven Central.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule
@@ -230,11 +239,14 @@ These entries are flagged by the CPE matcher but do **not** affect the project:
 Regla: un CVE sin versión parcheada publicada sólo puede "aceptarse" con una entrada en
 `docs/security/accepted-advisories.md` (motivo, alcance y ruta de dependencia). Se revisa en cada
 iteración con `./scripts/check-accepted-advisories.sh` (paso *Accepted advisories recheck* de
-`owasp-dependency-check-maven.yml`): consulta OSV y **falla** en cuanto aparezca una versión
+`owasp-dependency-check-maven.yml`): consulta OSV —o Maven Central para las entradas `source: grype`,
+que OSV aún no indexa— y **falla** en cuanto aparezca una versión
 parcheada para el paquete Maven afectado; entonces se sube la dependencia (o el override de Boot) y
 se borra la entrada. No confundir con los falsos positivos de CPE de arriba: ahí no hay nada que
 parchear.
-Estado actual: **0 advisories aceptados**.
+Estado actual: **1 advisory aceptado** — CVE-2026-133325 (`tomcat-embed-core` 11.0.29, cluster
+TLS-PSK no aplicable a este despliegue; fix 11.0.30 sin publicar). Caduca automáticamente con el
+recheck cuando 11.0.30 aparezca en Maven Central.
 
 ## Skills
 Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `java-spring-development`, `xp-tdd-practices`, `testing-standards`, `action-tdd`, `task-validate`, `task-testing-review`
@@ -242,3 +254,11 @@ Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `code
 
 ---
 **Updated:** 2026-10-31
+
+## SCA (Syft + Grype)
+
+- `./scripts/security-check.sh` ejecuta Syft y Grype además del resto de comprobaciones.
+- Workflow `sca.yml`: SBOM CycloneDX + Grype (`CRITICAL`/`HIGH` con parche bloquean) y cron diario de la imagen publicada.
+- Versiones en `.sca-tools.env`; imágenes base fijadas por digest y renovadas por Dependabot (`docker`).
+- Excepciones en `.grype.yaml`, siempre registradas en `docs/security/accepted-advisories.md`.
+- Detalle: `docs/security/sca-tooling.md`.

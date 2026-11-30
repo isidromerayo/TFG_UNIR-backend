@@ -13,6 +13,10 @@ registrada.
 **No confundir con los falsos positivos de CPE** (ver `AGENTS.md` → *Dependency-Check False
 Positives*): ahí no hay nada que parchear porque el CPE matcher se equivoca de artefacto.
 
+**Excepciones de Grype**: los `ignore` de `.grype.yaml` también son silencios. Cada regla debe
+registrarse aquí con el mismo `vulnerability` como `id`; `./scripts/check-accepted-advisories.sh`
+falla si una regla de `.grype.yaml` no tiene entrada en el registro.
+
 ## Cómo se acepta (checklist)
 
 1. Comprobar que es *unfixable*: dependency-check/OSV no ofrecen versión parcheada y la última
@@ -36,9 +40,20 @@ Positives*): ahí no hay nada que parchear porque el CPE matcher se equivoca de 
 ```json accepted-advisories
 {
   "ecosystem": "Maven",
-  "advisories": []
+  "advisories": [
+    {
+      "id": "CVE-2026-133325",
+      "package": "tomcat-embed-core",
+      "version": "11.0.29",
+      "route": "org.apache.tomcat.embed:tomcat-embed-core (spring-boot-starter-tomcat)",
+      "source": "grype",
+      "mavenGroup": "org.apache.tomcat.embed",
+      "fixedVersion": "11.0.30"
+    }
+  ]
 }
 ```
 
-Estado a 2026-10-30: **sin advisories aceptados**. El classpath no tiene vulnerabilidades reales
-pendientes (última revisión: 2026-10-30, `docs/security/informe-vulnerabilidades-2026-10-30.md`).
+Estado a 2026-11-30: **1 advisory aceptado** (CVE-2026-133325, arriba). Excepto esa excepción
+auditada, el classpath no tiene vulnerabilidades reales pendientes (últimas revisiones:
+`docs/security/informe-vulnerabilidades-2026-11-30.md` y `informe-vulnerabilidades-2026-10-30.md`).

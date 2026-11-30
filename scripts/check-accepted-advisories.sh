@@ -36,15 +36,79 @@ TOTAL="$(printf '%s' "$REGISTRY_JSON" | jq -r '.advisories | length')"
 echo "🔎 Advisories aceptados en el registro: $TOTAL (ecosystem: $ECOSYSTEM)"
 echo
 
+FAILS=0
+OFFLINE=0
+
+# --- Consistencia con las reglas de Grype --------------------------------
+# Cada `ignore` declarado en .grype.yaml debe tener una entrada con el mismo
+# id en el registro. Un silencio en Grype sin registro es una excepción no
+# auditada y hace fallar la revisión.
+GRYPE_CONFIG="${GRYPE_CONFIG:-.grype.yaml}"
+if [ -f "$GRYPE_CONFIG" ]; then
+  GRYPE_IDS="$(awk '
+    /^ignore:[[:space:]]*\[\][[:space:]]*$/ { exit }
+    /^[[:space:]]*-[[:space:]]*vulnerability:[[:space:]]*/ {
+      sub(/^[[:space:]]*-[[:space:]]*vulnerability:[[:space:]]*/, "")
+      gsub(/["\047]/, "")
+      print
+    }
+  ' "$GRYPE_CONFIG")"
+  while IFS= read -r GID; do
+    [ -n "$GID" ] || continue
+    if ! printf '%s' "$REGISTRY_JSON" | jq -e --arg id "$GID" \
+      '[.advisories[]? | select(.id == $id)] | length > 0' >/dev/null 2>&1; then
+      echo "❌ $GID: regla de Grype en $GRYPE_CONFIG sin entrada en $REGISTRY."
+      FAILS=$((FAILS + 1))
+    fi
+  done <<< "$GRYPE_IDS"
+fi
+
 if [ "$TOTAL" -eq 0 ]; then
+  if [ "$FAILS" -gt 0 ]; then
+    echo "❌ $FAILS regla(s) de Grype sin entrada en el registro."
+    exit 1
+  fi
   echo "✅ No hay advisories aceptados: nada que revisar."
   exit 0
 fi
 
-FAILS=0
-OFFLINE=0
+while IFS=$'\t' read -r ID PKG VER ROUTE SOURCE GROUP FIXED; do
+  SOURCE="${SOURCE:-osv}"
 
-while IFS=$'\t' read -r ID PKG VER ROUTE; do
+  # 0) Excepción conocida sólo por Grype/NVD (OSV aún no la tiene): se expira
+  #    comprobando si la versión parcheada ya está publicada en Maven Central.
+  if [ "$SOURCE" = "grype" ]; then
+    if [ -z "$GROUP" ] || [ -z "$FIXED" ]; then
+      echo "❌ $ID: entrada grype sin mavenGroup/fixedVersion."
+      FAILS=$((FAILS + 1))
+      continue
+    fi
+    GROUP_PATH="$(printf '%s' "$GROUP" | tr '.' '/')"
+    CENTRAL_URL="https://repo1.maven.org/maven2/${GROUP_PATH}/${PKG}/${FIXED}/${PKG}-${FIXED}.pom"
+    HTTPC="$(curl -sS -o /dev/null -w '%{http_code}' "$CENTRAL_URL" 2>/dev/null)"
+    RCC=$?
+    if [ "$RCC" -ne 0 ]; then
+      OFFLINE=1
+      break
+    fi
+    case "$HTTPC" in
+      200)
+        echo "❌ $ID ($PKG@$VER): YA HAY PARCHE publicado → $FIXED"
+        echo "   Acción: sube $PKG, retira el ignore de .grype.yaml y borra la entrada de $REGISTRY."
+        FAILS=$((FAILS + 1))
+        ;;
+      404)
+        echo "✅ $ID ($PKG@$VER): fix $FIXED aún no publicado en Maven Central. Ruta: $ROUTE"
+        ;;
+      *)
+        echo "⚠️  $ID: no se pudo comprobar Maven Central (HTTP $HTTPC)."
+        OFFLINE=1
+        break
+        ;;
+    esac
+    continue
+  fi
+
   ADV=""
 
   # 1) Advisory por id (GHSA / OSV / CVE)
@@ -100,7 +164,7 @@ while IFS=$'\t' read -r ID PKG VER ROUTE; do
   else
     echo "✅ $ID ($PKG@$VER): sigue sin parche publicado. Ruta: $ROUTE"
   fi
-done < <(printf '%s' "$REGISTRY_JSON" | jq -r '.advisories[] | [.id, .package, .version, (.route // "-")] | @tsv')
+done < <(printf '%s' "$REGISTRY_JSON" | jq -r '.advisories[] | [.id, .package, .version, (.route // "-"), (.source // "osv"), (.mavenGroup // ""), (.fixedVersion // "")] | @tsv')
 
 echo
 if [ "$OFFLINE" -eq 1 ]; then
