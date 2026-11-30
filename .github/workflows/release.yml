@@ -120,6 +120,22 @@ jobs:
         if: inputs.dry_run == false
         run: ./mvnw -B clean package -DskipTests
 
+      - name: Build image for SCA scan
+        if: inputs.dry_run == false
+        run: docker build -f Dockerfile -t "local/backend-sca:${{ inputs.release_version }}" .
+
+      - name: Scan image with Grype
+        if: inputs.dry_run == false
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: local/backend-sca:${{ inputs.release_version }}
+          severity-cutoff: high
+          only-fixed: true
+          fail-build: true
+          output-format: json
+          output-file: grype-release.json
+          grype-version: 0.122.1
+
       - name: Publish Docker image
         if: inputs.dry_run == false
         run: ./scripts/publish-images.sh --skip-login

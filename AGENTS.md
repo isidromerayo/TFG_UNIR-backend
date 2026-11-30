@@ -226,3 +226,11 @@ Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `code
 
 ---
 **Updated:** 2026-10-31
+
+## SCA (Syft + Grype)
+
+- `./scripts/security-check.sh` ejecuta Syft y Grype además del resto de comprobaciones.
+- Workflow `sca.yml`: SBOM CycloneDX + Grype (`CRITICAL`/`HIGH` con parche bloquean) y cron diario de la imagen publicada.
+- Versiones en `.sca-tools.env`; imágenes base fijadas por digest y renovadas por Dependabot (`docker`).
+- Excepciones en `.grype.yaml`, siempre registradas en `docs/security/accepted-advisories.md`.
+- Detalle: `docs/security/sca-tooling.md`.

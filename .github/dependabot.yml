@@ -27,3 +27,10 @@ updates:
         update-types:
           - "major"
 
+  # Mantener actualizadas las imágenes base fijadas en los Dockerfiles
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+

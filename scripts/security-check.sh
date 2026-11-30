@@ -58,8 +58,44 @@ else
     echo -e "${YELLOW}⚠️  trivy no instalado. Instalación: https://aquasecurity.github.io/trivy/ (o './scripts/install-trivy.sh' desde el monorepo)${NC}"
 fi
 
-# 3. Advisories aceptados
-print_section "3️⃣  Advisories aceptados (revisión de parche publicado)"
+# 3. Syft + Grype (SBOM del JAR + gate de vulnerabilidades)
+print_section "3️⃣  Syft + Grype (SBOM del JAR)"
+
+if [ -f .sca-tools.env ]; then
+    # shellcheck disable=SC1091
+    . ./.sca-tools.env
+fi
+
+if command -v syft &> /dev/null && command -v grype &> /dev/null; then
+    SYFT_LOCAL="$(syft version 2>/dev/null | awk '/^Version:/{print $2}')"
+    GRYPE_LOCAL="$(grype version 2>/dev/null | awk '/^Version:/{print $2}')"
+    echo "  Syft:  ${SYFT_LOCAL} (esperado ${SYFT_VERSION:-?})"
+    echo "  Grype: ${GRYPE_LOCAL} (esperado ${GRYPE_VERSION:-?})"
+    if [ "${SYFT_LOCAL}" != "${SYFT_VERSION:-$SYFT_LOCAL}" ] || [ "${GRYPE_LOCAL}" != "${GRYPE_VERSION:-$GRYPE_LOCAL}" ]; then
+        echo -e "${YELLOW}⚠️  Versiones locales distintas de .sca-tools.env${NC}"
+    fi
+
+    if [ -f target/backend.jar ]; then
+        if syft "file:target/backend.jar" -o cyclonedx-json -q > sbom.cdx.json 2>/dev/null; then
+            echo "  SBOM: sbom.cdx.json ($(jq -r '.components | length' sbom.cdx.json 2>/dev/null || echo '?') componentes)"
+        else
+            echo -e "${RED}❌ Syft no pudo generar el SBOM${NC}"
+        fi
+
+        if grype "sbom:sbom.cdx.json" --config .grype.yaml --only-fixed --fail-on high -q; then
+            echo -e "${GREEN}✅ Grype: sin CRITICAL/HIGH fijables${NC}"
+        else
+            echo -e "${RED}❌ Grype: CRITICAL/HIGH fijables detectados${NC}"
+        fi
+    else
+        echo -e "${YELLOW}⚠️  target/backend.jar no existe. Construye el JAR con: ./mvnw -B package -DskipTests${NC}"
+    fi
+else
+    echo -e "${YELLOW}⚠️  syft/grype no instalados. Ver https://oss.anchore.com/docs/installation/${NC}"
+fi
+
+# 4. Advisories aceptados
+print_section "4️⃣  Advisories aceptados (revisión de parche publicado)"
 
 if [ -x ./scripts/check-accepted-advisories.sh ]; then
     ./scripts/check-accepted-advisories.sh

@@ -60,6 +60,24 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
+      - name: Build image for SCA scan
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          docker build -f Dockerfile-db-postgresql \
+            -t "local/postgres-tfg-sca:${VERSION}" .
+
+      - name: Scan image with Grype
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: local/postgres-tfg-sca:${{ steps.version.outputs.value }}
+          severity-cutoff: high
+          only-fixed: true
+          fail-build: true
+          output-format: json
+          output-file: grype-release.json
+          grype-version: 0.122.1
+
       - name: Build and push
         env:
           VERSION: ${{ steps.version.outputs.value }}

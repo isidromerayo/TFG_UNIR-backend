@@ -1,0 +1,57 @@
+# SCA: Syft + Grype
+
+## Versiones
+
+`.sca-tools.env` declara `SYFT_VERSION` y `GRYPE_VERSION`. El workflow
+`.github/workflows/sca.yml` las pasa como `syft-version` y `grype-version`, y
+`scripts/security-check.sh` comprueba que las versiones locales coinciden.
+
+## Imágenes base fijadas
+
+`Dockerfile` y `Dockerfile-db-postgresql` usan `FROM imagen:<versión>@sha256:<digest>`.
+`.github/dependabot.yml` declara el ecosistema `docker`, que abre un PR semanal cuando se publica
+una nueva versión o digest. No se usan etiquetas mutables.
+
+## SBOM
+
+`sca.yml` genera con Syft un SBOM CycloneDX JSON desde `target/backend.jar` (incluye las transitivas
+realmente empaquetadas; escanear sólo `pom.xml` dejaría fuera Tomcat, Jackson, etc.):
+
+- artefacto de CI `backend-sbom.cdx.json`, retención 30 días;
+- asset del GitHub Release (job `release-sbom`).
+
+## Gate
+
+Grype escanea el SBOM con `severity-cutoff: high`, `only-fixed: true` y `fail-build: true`: falla
+con `CRITICAL`/`HIGH` que tengan parche. Las vulnerabilidades sin parche no bloquean y deben
+registrarse como excepción.
+
+Frontera con el resto del SCA:
+
+| Superficie | Herramienta |
+|---|---|
+| Dependencias declaradas del repo | OSV Scanner + Trivy `fs` + OWASP Dependency-Check (sin cambios) |
+| Imágenes publicadas y procedencia | Syft + Grype (nuevo) |
+
+No se escanea la misma superficie con dos herramientas.
+
+## Vigilancia diaria
+
+El cron `0 4 * * *` escanea las imágenes ya publicadas `isidromerayo/spring-backend-tfg:latest` y
+`isidromerayo/postgres-tfg:latest`, y falla si aparece un `CRITICAL`/`HIGH` con parche posterior al
+release.
+
+## Uso local
+
+```bash
+./scripts/security-check.sh
+
+# Equivalente directo (requiere el JAR construido):
+./mvnw -B package -DskipTests
+syft file:target/backend.jar -o cyclonedx-json > sbom.cdx.json
+grype sbom:sbom.cdx.json --config .grype.yaml --only-fixed --fail-on high
+```
+
+Las excepciones viven en `.grype.yaml` y **siempre** se registran en
+`docs/security/accepted-advisories.md`; `scripts/check-accepted-advisories.sh` falla si falta la
+entrada o si ya existe parche.

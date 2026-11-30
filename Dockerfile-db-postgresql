@@ -1,4 +1,4 @@
-FROM docker.io/postgres:17
+FROM docker.io/postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
 
 # POSTGRES_DB y POSTGRES_USER no son secretos: se pueden fijar como valores
 # por defecto en la imagen. POSTGRES_PASSWORD NO se embebe aquí para evitar

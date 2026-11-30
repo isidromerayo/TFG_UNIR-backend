@@ -13,6 +13,10 @@ registrada.
 **No confundir con los falsos positivos de CPE** (ver `AGENTS.md` → *Dependency-Check False
 Positives*): ahí no hay nada que parchear porque el CPE matcher se equivoca de artefacto.
 
+**Excepciones de Grype**: los `ignore` de `.grype.yaml` también son silencios. Cada regla debe
+registrarse aquí con el mismo `vulnerability` como `id`; `./scripts/check-accepted-advisories.sh`
+falla si una regla de `.grype.yaml` no tiene entrada en el registro.
+
 ## Cómo se acepta (checklist)
 
 1. Comprobar que es *unfixable*: dependency-check/OSV no ofrecen versión parcheada y la última
