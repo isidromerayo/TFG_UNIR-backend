@@ -268,11 +268,13 @@ docker push isidromerayo/postgres-tfg:latest
 
 | Tag | Descripción |
 |-----|-------------|
+| `0.7.6` | Spring Boot 4.1.2 (última release publicada, 22/11/2026) |
+| `0.7.2` – `0.7.5` | Spring Boot 4.1.2 |
+| `latest` | Referencia a la última versión (`0.7.6`) |
 | `0.7.1` | Spring Boot 4.1.1 |
-| `latest` | Referencia a la última versión |
 
-> `main` apunta ya a **Spring Boot 4.1.2**; `0.7.1` se publicó con 4.1.1 y la próxima release
-> reflejará 4.1.2 en su tag.
+> `main` apunta ya a **Spring Boot 4.1.3** (bump del 30/11/2026 por la oleada de advisories de Spring
+> del 19/11); la próxima release (`0.7.7`) reflejará 4.1.3 en su tag.
 
 ---
 

@@ -1,9 +1,9 @@
 # AGENTS.md - TFG UNIR Backend
 
 ## Stack
-- Java 21 + Spring Boot 4.1.2 + Maven 3.10.0 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30
-- Spring Framework 7.0.10, Spring Security 7.1.2, Tomcat 11.0.27 y Jackson 3.1.7: gestionados por Boot 4.1.2, **sin overrides** (los de Tomcat 11.0.26 y Jackson 3.1.6 se retiraron al quedar por debajo del BOM)
-- Jackson 3 (`tools.jackson.*`) **3.1.7** (gestionado por Boot 4.1.2); Jackson 2 solo transitivo (jjwt)
+- Java 21 + Spring Boot 4.1.3 + Maven 3.10.1 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
+- Spring Framework 7.0.11, Spring Security 7.1.3, Tomcat 11.0.27 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
+- Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.0 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
 - Gotcha: `springdoc.swagger-ui.version` en `src/main/resources/application.properties` debe coincidir con `<swagger-ui.version>` del pom.xml, o `/swagger-ui/*` devuelve 404 (lo detecta `OpenApiDocumentationIT`)
@@ -176,6 +176,18 @@ gestionado por springdoc 3.2.0. Remedado con el override a `swagger-ui` **5.34.1
 DOMPurify 3.4.17. En la misma revisión se retiraron los overrides de Tomcat 11.0.26 y Jackson 3.1.6:
 Boot 4.1.2 ya gestiona **11.0.27** y **3.1.7**. Informe:
 `docs/security/informe-vulnerabilidades-2026-10-30.md`.
+Revisión del 30/11/2026: Spring publicó el **19/11/2026** una oleada de ~90 advisories (5 CRITICAL).
+**Ninguno estaba ingerido aún en OSV (Maven) ni puntuado por NVD**, así que los gates de CI siguieron
+en verde y la detección fue por triaje manual contra spring.io (ver Limitación abajo). Cubrimiento
+tras el bump de parent a Boot **4.1.3** (Framework **7.0.11** + Security **7.1.3** + Jackson **3.1.8**):
+**CVE-2026-59414** (CRITICAL, bypass por slash final en `EndpointRequest`/`PathRequest`, Boot 4.1.0–4.1.2
+— no usamos esos helpers y el deny-by-default es fail-closed), **CVE-2026-59273** (RCE vía
+`ELRequestMatcher`, Security 7.1.0–7.1.2 — sin uso), **CVE-2026-59389** (multipart smuggling,
+Framework 7.0.0–7.0.10 — solo aplica a WebFlux con relay), **CVE-2026-59410** (open redirect en
+`spring-boot-http-client` [4.1.0,4.1.3) — solo scope test) y Spring AI/LDAP (ausentes del classpath).
+Con el bump se retiraron además los dos overrides provisionales de noviembre (`jackson-databind` 3.1.8
+AIKIDO-2026-829966, absorbido por el BOM, y `spring-boot-security` 4.1.3 del PR #199).
+Informe: `docs/security/informe-vulnerabilidades-2026-11-30.md`.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule
@@ -189,6 +201,10 @@ semanal + dispatch; el escaneo rápido en PRs lo hacen `security-osv.yml` y `sec
 > puede estar incompleto y requiere revisión manual.
 > **Limitación:** dependency-check solo detecta CVEs con CPEs en NVD; los avisos recientes tardan
 > semanas en aparecer. Cada revisión requiere triaje manual contra los avisos de Apache/Spring.
+> La oleada del 19/11/2026 (~90 advisories, 5 CRITICAL) confirmó que el retraso aplica **también a
+> OSV/deps.dev para Maven**: los gates de OSV/Trivy siguieron en verde durante más de una semana.
+> Hay que revisar `spring.io/security` tras cada publicación mensual de Spring (ciclo mensual desde
+> 2026), no solo los informes de los escáneres.
 
 ### Security workflows y comandos
 
