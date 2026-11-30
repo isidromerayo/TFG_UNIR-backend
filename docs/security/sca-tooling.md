@@ -55,3 +55,8 @@ grype sbom:sbom.cdx.json --config .grype.yaml --only-fixed --fail-on high
 Las excepciones viven en `.grype.yaml` y **siempre** se registran en
 `docs/security/accepted-advisories.md`; `scripts/check-accepted-advisories.sh` falla si falta la
 entrada o si ya existe parche.
+
+Las excepciones que OSV todavía no conoce se marcan con `"source": "grype"`, `"mavenGroup"` y
+`"fixedVersion"`. En ese caso el script no consulta OSV: comprueba si la versión parcheada ya está
+publicada en Maven Central y **falla en cuanto aparece**, obligando a retirar el `ignore` y subir la
+dependencia.

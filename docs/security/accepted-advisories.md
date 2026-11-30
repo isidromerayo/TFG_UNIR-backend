@@ -40,7 +40,17 @@ falla si una regla de `.grype.yaml` no tiene entrada en el registro.
 ```json accepted-advisories
 {
   "ecosystem": "Maven",
-  "advisories": []
+  "advisories": [
+    {
+      "id": "CVE-2026-133325",
+      "package": "tomcat-embed-core",
+      "version": "11.0.29",
+      "route": "org.apache.tomcat.embed:tomcat-embed-core (spring-boot-starter-tomcat)",
+      "source": "grype",
+      "mavenGroup": "org.apache.tomcat.embed",
+      "fixedVersion": "11.0.30"
+    }
+  ]
 }
 ```
 
