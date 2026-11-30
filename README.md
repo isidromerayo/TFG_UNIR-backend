@@ -306,10 +306,12 @@ Los recursos de catálogo se exponen automáticamente mediante Spring Data REST 
 |---|---|
 | `POST /api/auth`, `POST /api/usuarios` | Público (login y registro) |
 | `GET /api/cursos/**`, `/api/categorias/**`, `/api/valoraciones/**` | Público (catálogo) |
-| `GET /actuator/health`, `/swagger-ui/**`, `/v3/api-docs/**`, `/`, `/index.html`, `/error` | Público |
-| `GET /actuator/metrics`, `/actuator/info` | Token JWT |
+| `GET /actuator/health` (solo estado), `GET /actuator/info` (minimizado) | Público — lo consumen el HEALTHCHECK y la página de estado |
+| `/swagger-ui/**`, `/v3/api-docs/**` | Basic auth (`SWAGGER_USER`/`SWAGGER_PASSWORD`) |
+| `GET /actuator/**` (metrics y resto) | Token JWT |
 | `POST/PUT/PATCH/DELETE /api/**` | Token JWT |
 | `GET /api/usuarios/{id}/cursos`, `POST /api/usuarios/{id}/misCursosComprados` | Token JWT **y** ser el usuario `{id}` |
+| `/`, `/index.html`, `/error` | Público |
 
 El token se envía en la cabecera `Authorization: Bearer <jwt>`; lo valida
 `JwtAuthenticationFilter`, que además exige que el usuario exista y esté activo (`estado = "A"`).
@@ -346,7 +348,11 @@ Resueltos el 2026-11-06 (ver `docs/security/informe-security-review-2026-11-06.m
 Pendientes:
 
 - ~~**Secreto JWT con valor por defecto**~~: `JWT_SECRET` y `SPRING_DATASOURCE_PASSWORD` son obligatorios y `docker-compose.yml` los propaga (PR #184).
-- **Actuator `metrics`/`info`** ahora exigen token, pero conviene plantear su desactivación en producción.
+- ~~**Actuator `metrics`/`info`**~~: `metrics` exige token y la exposición web se limita a
+  `health,info,metrics` (lo fija `ActuatorConfigurationTest`). `/actuator/info` sigue siendo
+  público porque la página de estado lo consume, pero desde el 30-11-2026 no publica JVM/SO ni
+  el contenido de los commits (`java/os.enabled=false`, `git.mode=simple`) y `health` no
+  expone componentes al anónimo (`show-details=when-authorized`).
 
 ### 🔐 Autenticación
 
