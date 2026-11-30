@@ -28,7 +28,9 @@ public class CorsConfig {
     public CorsConfig(
             @Value("${app.cors.allowed-origins:http://localhost:4200,http://localhost:3000,http://localhost:5173}")
             String[] allowedOriginPatterns) {
-        this.allowedOriginPatterns = allowedOriginPatterns;
+        // Copia defensiva: el array procedente del entorno es mutable externamente
+        // (SpotBugs EI_EXPOSE_REP2).
+        this.allowedOriginPatterns = allowedOriginPatterns.clone();
     }
 
     @Bean

@@ -36,9 +36,9 @@ Java 21 es una versión **LTS**: recibe actualizaciones de seguridad y rendimien
 
 ### Implicaciones para este proyecto
 
-- **Spring Boot 4.1.2** sobre **Java 21 LTS** (4.0.8 → 4.1.1 el 13/09/2026; 4.1.1 → 4.1.2 el 30/10/2026).
+- **Spring Boot 4.1.3** sobre **Java 21 LTS** (4.0.8 → 4.1.1 el 13/09/2026; 4.1.1 → 4.1.2 el 30/10/2026; 4.1.2 → 4.1.3 el 30/11/2026, oleada de advisories del 19/11).
 - El soporte OSS de la línea 3.5 finalizó el **30 de junio de 2026**; la migración a 4.0 remedió ~70 CVEs de librerías (ver [informe de vulnerabilidades](docs/security/informe-vulnerabilidades-2026-09-08.md)).
-- La línea 4.0 finaliza soporte OSS el **31 de diciembre de 2026** — migración a 4.1 completada y parcheada hasta 4.1.2.
+- La línea 4.0 finaliza soporte OSS el **31 de diciembre de 2026** — migración a 4.1 completada y parcheada hasta 4.1.3.
 
 ## 🚀 Desarrollo y Contribución
 
@@ -76,11 +76,11 @@ Este repositorio versiona *skills* (guías y patrones en Markdown) para que los 
 ### 🛠️ Stack tecnológico
 
 - **Java 21**
-- **Spring Boot 4.1.2**
-- **Spring Framework 7.0.10**
+- **Spring Boot 4.1.3**
+- **Spring Framework 7.0.11**
 - **Hibernate 7.4.13.Final**
 - **Spring Data JPA** - Persistencia
-- **Spring Security 7.1.2** - Autenticación y autorización
+- **Spring Security 7.1.3** - Autenticación y autorización
 - **PostgreSQL 15+** - Base de datos producción
 - **H2** - Base de datos testing
 - **JWT** - Tokens de autenticación
@@ -306,10 +306,12 @@ Los recursos de catálogo se exponen automáticamente mediante Spring Data REST 
 |---|---|
 | `POST /api/auth`, `POST /api/usuarios` | Público (login y registro) |
 | `GET /api/cursos/**`, `/api/categorias/**`, `/api/valoraciones/**` | Público (catálogo) |
-| `GET /actuator/health`, `/swagger-ui/**`, `/v3/api-docs/**`, `/`, `/index.html`, `/error` | Público |
-| `GET /actuator/metrics`, `/actuator/info` | Token JWT |
+| `GET /actuator/health` (solo estado), `GET /actuator/info` (minimizado) | Público — lo consumen el HEALTHCHECK y la página de estado |
+| `/swagger-ui/**`, `/v3/api-docs/**` | Basic auth (`SWAGGER_USER`/`SWAGGER_PASSWORD`) |
+| `GET /actuator/**` (metrics y resto) | Token JWT |
 | `POST/PUT/PATCH/DELETE /api/**` | Token JWT |
 | `GET /api/usuarios/{id}/cursos`, `POST /api/usuarios/{id}/misCursosComprados` | Token JWT **y** ser el usuario `{id}` |
+| `/`, `/index.html`, `/error` | Público |
 
 El token se envía en la cabecera `Authorization: Bearer <jwt>`; lo valida
 `JwtAuthenticationFilter`, que además exige que el usuario exista y esté activo (`estado = "A"`).
@@ -346,7 +348,11 @@ Resueltos el 2026-11-06 (ver `docs/security/informe-security-review-2026-11-06.m
 Pendientes:
 
 - ~~**Secreto JWT con valor por defecto**~~: `JWT_SECRET` y `SPRING_DATASOURCE_PASSWORD` son obligatorios y `docker-compose.yml` los propaga (PR #184).
-- **Actuator `metrics`/`info`** ahora exigen token, pero conviene plantear su desactivación en producción.
+- ~~**Actuator `metrics`/`info`**~~: `metrics` exige token y la exposición web se limita a
+  `health,info,metrics` (lo fija `ActuatorConfigurationTest`). `/actuator/info` sigue siendo
+  público porque la página de estado lo consume, pero desde el 30-11-2026 no publica JVM/SO ni
+  el contenido de los commits (`java/os.enabled=false`, `git.mode=simple`) y `health` no
+  expone componentes al anónimo (`show-details=when-authorized`).
 
 ### 🔐 Autenticación
 
@@ -1059,6 +1065,6 @@ Este comando:
 | **Security Rating** | A | A | ✅ |
 | **Quality Gate** | Passed | Passed | ✅ |
 
-**Última actualización**: 2026-10-30 (Spring Boot 4.1.2, springdoc 3.2.0 y revisión de dependencias)
+**Última actualización**: 2026-11-30 (Spring Boot 4.1.3 — oleada de advisories de Spring del 19/11/2026)
 
 Ver más detalles en [SonarCloud](https://sonarcloud.io/project/overview?id=isidromerayo_TFG_UNIR-backend)
