@@ -4,7 +4,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.3</version>
 		<relativePath />
 		<!-- lookup parent from repository -->
 	</parent>
@@ -31,8 +31,10 @@
 		<project.build.outputTimestamp>2026-11-22T20:49:10Z</project.build.outputTimestamp>
 
 		<!-- Dependencies Versions -->
-		<!-- Boot 4.1.2 gestiona Tomcat 11.0.27 y Jackson 3.1.7, por encima de los overrides
-		     que se mantenían con Boot 4.1.1 (Tomcat 11.0.26 y Jackson 3.1.6): se retiran. -->
+		<!-- Boot 4.1.3 gestiona Tomcat 11.0.27 y Jackson 3.1.8 (fix AIKIDO-2026-829966),
+		     Spring Framework 7.0.11 y Spring Security 7.1.3 (oleada de avisos del 19-11-2026:
+		     CVE-2026-59273 RCE en ELRequestMatcher, CVE-2026-59389 multipart smuggling,
+		     CVE-2026-59414 bypass por slash final en EndpointRequest/PathRequest). -->
 		<jjwt.version>0.13.0</jjwt.version>
 		<commons-lang3.version>3.20.0</commons-lang3.version>
 		<springdoc-openapi-starter-webmvc-ui.version>3.2.0</springdoc-openapi-starter-webmvc-ui.version>
@@ -84,21 +86,9 @@
 	</distributionManagement>
 	<dependencyManagement>
 		<dependencies>
-			<!-- CVE fix: AIKIDO-2026-829966 (CRITICAL) — jackson-databind 3.1.7 is vulnerable;
-			     Spring Boot 4.1.2 manages jackson-bom 3.1.7 and no newer Boot 4.x release
-			     bumps it to 3.1.8 yet, so we pin it here directly. -->
-			<dependency>
-				<groupId>tools.jackson.core</groupId>
-				<artifactId>jackson-databind</artifactId>
-				<version>3.1.8</version>
-			</dependency>
-			<!-- CVE fix: AIKIDO-2026-797469 / AIKIDO-2026-787074 — spring-boot-security 4.1.2 is
-			     vulnerable; fixed in 4.1.3. -->
-			<dependency>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-security</artifactId>
-				<version>4.1.3</version>
-			</dependency>
+			<!-- Los parches de CVE de la oleada de noviembre de 2026 (jackson-databind 3.1.8
+			     AIKIDO-2026-829966 y spring-boot-security 4.1.3 AIKIDO-2026-797469/787074) se
+			     retiraron al subir el parent a Boot 4.1.3: el BOM ya gestiona ambas versiones. -->
 			<!-- Spring Boot 4 ya no gestiona rest-assured; importamos su BOM -->
 			<dependency>
 				<groupId>io.rest-assured</groupId>
