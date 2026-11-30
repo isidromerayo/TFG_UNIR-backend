@@ -52,12 +52,17 @@ Documentación relacionada con seguridad, autenticación y migración a BCrypt.
 
 ### Informes de vulnerabilidades
 
+- **[informe-vulnerabilidades-2026-11-30.md](informe-vulnerabilidades-2026-11-30.md)** - Última revisión de dependencias
+  - Oleada Spring del 19/11/2026: ~90 advisories, 5 CRITICAL — **no ingeridos aún por OSV (Maven)/NVD**, los gates de CI quedaron en verde; detección por triaje manual contra spring.io
+  - CVE-2026-59414/59273/59389/59410/59373/59313 triados y cubiertos con el bump a Boot **4.1.3** (Framework 7.0.11, Security 7.1.3, Jackson 3.1.8)
+  - Retirados los overrides provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 (absorbidos por el BOM)
+  - Fix extra: SpotBugs EI_EXPOSE_REP2 en `CorsConfig` (fallo latente en `main` desde #190; CI no ejecuta SpotBugs)
 - **[informe-security-review-2026-11-06.md](informe-security-review-2026-11-06.md)** - Revisión de código con la skill `security-review`
   - 3 CRITICAL, 3 HIGH, 4 MEDIUM, 4 LOW, 4 INFO
   - Remediados C-1/C-2/C-3 en `main` (PR #183: filtro JWT + deny-by-default + anti-IDOR)
   - H-1/M-3/M-4 en `main` (PR #184: secretos obligatorios, sin valores por defecto)
   - H-2 (rate limiting + contraseñas 8-72) y L-1 (timing) remediados el 2026-11-10
-- **[informe-vulnerabilidades-2026-10-30.md](informe-vulnerabilidades-2026-10-30.md)** - Última revisión de dependencias
+- **[informe-vulnerabilidades-2026-10-30.md](informe-vulnerabilidades-2026-10-30.md)** - Revisión anterior de dependencias
   - CVE-2026-116802/116803/116804 (DOMPurify 3.4.16) → `swagger-ui` 5.34.1 con DOMPurify 3.4.17
   - springdoc 3.2.0: retirados los pins de `springdoc-openapi-starter-common` y alineado el webjar
   - Retirados los overrides de Tomcat 11.0.26 y Jackson 3.1.6 (Boot 4.1.2 gestiona 11.0.27 y 3.1.7)

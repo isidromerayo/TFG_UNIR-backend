@@ -98,6 +98,19 @@ class SecurityAuthorizationIT {
         given().when().get("/actuator/metrics").then().assertThat().statusCode(401);
     }
 
+    @Test
+    void actuatorHealthAnonimoSoloDevuelveEstado() {
+        // show-details=when-authorized: el anónimo no puede ver componentes (DB, discos).
+        given().when().get("/actuator/health").then().assertThat()
+                .statusCode(200)
+                .body("status", equalTo("UP"))
+                .body("components", equalTo(null));
+    }
+
+    // El contenido de /actuator/info (java/os/git) se fija por contrato en
+    // ActuatorConfigurationTest: el application.properties de test se impone al de
+    // producción y en el contexto IT el endpoint no queda expuesto (404).
+
     // --- Escritura anónima bloqueada (Spring Data REST) -----------------------
 
     @Test
