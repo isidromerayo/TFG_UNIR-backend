@@ -85,7 +85,7 @@ gh run watch <run-id> --repo isidromerayo/TFG_UNIR-backend
    con tests saltados (el commit ya pasó CI). Crea dos commits y el tag `vX.Y.Z`.
 5. Push de `main` y del tag.
 6. Login en Docker Hub, checkout del tag, `./mvnw clean package -DskipTests` y
-   `./scripts/publish-images.sh --skip-login` → publica `spring-backend-tfg:X.Y.Z` y `latest`.
+   `./scripts/publish-images.sh --skip-login --skip-build` → publica `spring-backend-tfg:X.Y.Z` y `latest` reutilizando la imagen que Grype escaneó (el workflow la construye una sola vez con los tags finales).
 7. `gh release create vX.Y.Z --generate-notes`.
 8. `mvn release:clean` (siempre) para borrar `release.properties` y los backups.
 

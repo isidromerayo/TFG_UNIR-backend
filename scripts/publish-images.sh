@@ -1,7 +1,10 @@
 #!/bin/bash
 
 # Script para publicar la imagen del backend en Docker Hub
-# Uso: ./publish-images.sh [--version X.Y.Z] [--dry-run] [--skip-login]
+# Uso: ./publish-images.sh [--version X.Y.Z] [--dry-run] [--skip-login] [--skip-build]
+#
+# --skip-build reutiliza la imagen ya construida con los tags finales
+# (p. ej. la que release.yml escaneó con Grype antes de publicarla).
 #
 # Solo publica versiones que NO sean SNAPSHOT.
 # Por defecto la versión se extrae automáticamente del pom.xml.
@@ -21,6 +24,7 @@ DOCKER_USER="isidromerayo"
 # --- Flags ---
 DRY_RUN=false
 SKIP_LOGIN=false
+SKIP_BUILD=false
 CUSTOM_VERSION=""
 
 # --- Funciones de output (definidas antes de cualquier uso) ---
@@ -51,10 +55,14 @@ while [ $# -gt 0 ]; do
       SKIP_LOGIN=true
       shift
       ;;
+    --skip-build)
+      SKIP_BUILD=true
+      shift
+      ;;
     --version)
       if [ -z "$2" ]; then
         echo "Error: --version requiere un valor"
-        echo "Uso: $0 [--version X.Y.Z] [--dry-run] [--skip-login]"
+        echo "Uso: $0 [--version X.Y.Z] [--dry-run] [--skip-login] [--skip-build]"
         exit 1
       fi
       CUSTOM_VERSION="$2"
@@ -62,7 +70,7 @@ while [ $# -gt 0 ]; do
       ;;
     *)
       echo "Error: Argumento desconocido: $1"
-      echo "Uso: $0 [--version X.Y.Z] [--dry-run] [--skip-login]"
+      echo "Uso: $0 [--version X.Y.Z] [--dry-run] [--skip-login] [--skip-build]"
       exit 1
       ;;
   esac
@@ -131,10 +139,18 @@ fi
 print_info "Usando: $CONTAINER_CMD"
 echo ""
 
-# Paso 1: Construir imagen del Backend
+# Paso 1: Construir imagen del Backend (salvo --skip-build)
 print_step "Construyendo imagen del Backend v${BACKEND_VERSION}..."
 BACKEND_TAGS="-t ${DOCKER_USER}/spring-backend-tfg:${BACKEND_VERSION} -t ${DOCKER_USER}/spring-backend-tfg:latest"
-if [ "$DRY_RUN" = true ]; then
+if [ "$SKIP_BUILD" = true ]; then
+    # La imagen debe existir ya con los tags finales (p. ej. la escaneada por
+    # Grype en el release). Sin ella, el push publicaría algo no escaneado.
+    if ! $CONTAINER_CMD image inspect "${DOCKER_USER}/spring-backend-tfg:${BACKEND_VERSION}" &>/dev/null; then
+        print_error "No existe la imagen ${DOCKER_USER}/spring-backend-tfg:${BACKEND_VERSION} para --skip-build"
+        exit 1
+    fi
+    print_info "  --skip-build: se reutiliza la imagen existente sin reconstruir"
+elif [ "$DRY_RUN" = true ]; then
     print_info "  $CONTAINER_CMD build -f Dockerfile --build-arg VERSION=${BACKEND_VERSION} $BACKEND_TAGS ."
 else
     $CONTAINER_CMD build -f Dockerfile --build-arg VERSION=${BACKEND_VERSION} $BACKEND_TAGS .
