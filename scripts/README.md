@@ -22,6 +22,9 @@ Script para construir y publicar la imagen del backend en Docker Hub. Solo publi
 
 # Omitir login en Docker Hub
 ./scripts/publish-images.sh --skip-login
+
+# Publicar una imagen ya construida y escaneada (sin rebuild)
+./scripts/publish-images.sh --skip-login --skip-build
 ```
 
 **Flags:**
@@ -30,6 +33,7 @@ Script para construir y publicar la imagen del backend en Docker Hub. Solo publi
 | `--version X.Y.Z` | Sobrescribe la versión detectada del pom.xml |
 | `--dry-run` | Muestra los comandos sin ejecutarlos |
 | `--skip-login` | Omite la verificación de login en Docker Hub |
+| `--skip-build` | Reutiliza la imagen ya construida con los tags finales (falla si no existe); lo usa `release.yml` para publicar exactamente la imagen escaneada por Grype |
 
 **Qué hace:**
 1. Extrae la versión del `pom.xml` (valida formato semver)

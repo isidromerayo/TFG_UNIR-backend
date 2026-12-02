@@ -124,17 +124,21 @@ jobs:
         if: inputs.dry_run == false
         run: ./mvnw -B clean package -DskipTests
 
-      # Mismos build-args que scripts/publish-images.sh: la imagen escaneada
-      # debe ser idéntica byte a byte a la que se va a publicar.
+      # Imagen construida una sola vez con los tags finales: se escanea este
+      # mismo tag local y publish-images.sh --skip-build publica exactamente
+      # lo escaneado, sin reconstruir.
       - name: Build image for SCA scan
         if: inputs.dry_run == false
-        run: docker build -f Dockerfile --build-arg VERSION=${{ inputs.release_version }} -t "local/backend-sca:${{ inputs.release_version }}" .
+        run: |
+          docker build -f Dockerfile --build-arg VERSION=${{ inputs.release_version }} \
+            -t "isidromerayo/spring-backend-tfg:${{ inputs.release_version }}" \
+            -t "isidromerayo/spring-backend-tfg:latest" .
 
       - name: Scan image with Grype
         if: inputs.dry_run == false
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
-          image: local/backend-sca:${{ inputs.release_version }}
+          image: isidromerayo/spring-backend-tfg:${{ inputs.release_version }}
           severity-cutoff: high
           only-fixed: true
           fail-build: true
@@ -144,7 +148,7 @@ jobs:
 
       - name: Publish Docker image
         if: inputs.dry_run == false
-        run: ./scripts/publish-images.sh --skip-login
+        run: ./scripts/publish-images.sh --skip-login --skip-build
 
       - name: Create GitHub release
         if: inputs.dry_run == false
