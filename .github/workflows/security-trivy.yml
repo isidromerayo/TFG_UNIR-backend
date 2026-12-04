@@ -51,6 +51,8 @@ jobs:
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
           exit-code: '1'
+          # Pin explícito: sin este input la acción usa su default (v0.70.0).
+          version: 'v0.77.0'
 
       # Mostrar los hallazgos en el log y en el step summary (el JSON va al artifact).
       - name: Print Trivy findings
