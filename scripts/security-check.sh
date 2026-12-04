@@ -10,8 +10,13 @@
 # Uso: ./scripts/security-check.sh
 # Salida: 0 si no hay herramientas fallando por infraestructura; los hallazgos se
 # reportan por pantalla (OSV/Trivy salen con código !=0 si encuentran vulnerabilidades).
+# Excepción: 1 si Syft/Grype locales no coinciden con .sca-tools.env, porque el
+# veredicto dejaría de ser comparable con el de CI.
 
 set -uo pipefail
+
+# Se pone a 1 si las versiones locales de Syft/Grype no coinciden con .sca-tools.env.
+SCA_PARITY_FAILED=0
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -79,7 +84,8 @@ if command -v syft &> /dev/null && command -v grype &> /dev/null; then
     echo "  Syft:  ${SYFT_LOCAL} (esperado ${SYFT_VERSION:-?})"
     echo "  Grype: ${GRYPE_LOCAL} (esperado ${GRYPE_VERSION:-?})"
     if [ "${SYFT_LOCAL}" != "${SYFT_VERSION:-$SYFT_LOCAL}" ] || [ "${GRYPE_LOCAL}" != "${GRYPE_VERSION:-$GRYPE_LOCAL}" ]; then
-        echo -e "${YELLOW}⚠️  Versiones locales distintas de .sca-tools.env${NC}"
+        echo -e "${RED}❌ Versiones locales distintas de .sca-tools.env: el veredicto no es comparable con CI${NC}"
+        SCA_PARITY_FAILED=1
     fi
 
     if [ -f target/backend.jar ]; then
@@ -111,6 +117,10 @@ else
 fi
 
 echo ""
+if [ "${SCA_PARITY_FAILED:-0}" -ne 0 ]; then
+    echo -e "${RED}❌ Paridad local/CI rota: instala Syft ${SYFT_VERSION:-?} y Grype ${GRYPE_VERSION:-?} para que el veredicto sea comparable${NC}"
+    exit 1
+fi
 echo -e "${BLUE}════════════════════════════════════════════════════════════${NC}"
 echo -e "${BLUE}  Fin de la auditoría rápida. Para el escaneo profundo (OWASP):${NC}"
 echo -e "${BLUE}  mvn org.owasp:dependency-check-maven:check -Dnvd.api.key=\$NVD_API_KEY${NC}"

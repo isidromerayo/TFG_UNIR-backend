@@ -64,6 +64,7 @@ jobs:
           output-format: json
           output-file: grype-repository.json
           grype-version: v${{ env.GRYPE_VERSION }}
+          config: .grype.yaml
 
       - name: Resumen de hallazgos
         if: always()
@@ -86,6 +87,30 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      # Los hallazgos sin parche no bloquean, pero deben verse en el resumen y
+      # quedar sujetos al registro de excepciones (spec: Gate de vulnerabilidades).
+      - name: Informe completo con Grype (incluye sin parche)
+        if: always() && hashFiles('backend-sbom.cdx.json') != ''
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: backend-sbom.cdx.json
+          severity-cutoff: high
+          only-fixed: false
+          fail-build: false
+          output-format: json
+          output-file: grype-all.json
+          grype-version: v${{ env.GRYPE_VERSION }}
+          config: .grype.yaml
+
+      - name: Resumen de hallazgos sin parche
+        if: always() && hashFiles('grype-all.json') != ''
+        run: |
+          {
+            echo "## Grype — hallazgos sin parche (no bloquean)"
+            jq -r '.matches[]? | select(.vulnerability.fix.state != "fixed") | "- `\(.artifact.name)@\(.artifact.version)` \(.vulnerability.severity) \(.vulnerability.id) -> sin parche"' grype-all.json \
+              || echo "No se pudo parsear el informe."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   published-images:
     name: Imagen publicada (${{ matrix.image }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -104,6 +129,17 @@ jobs:
       - name: Cargar versiones SCA
         run: grep -vE "^\s*(#|$)" .sca-tools.env >> "$GITHUB_ENV"
 
+      # SBOM de la imagen publicada: es el inventario de lo que se despliega
+      # (spec: SBOM por imagen).
+      - name: Generate SBOM of published image
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: isidromerayo/${{ matrix.image }}:latest
+          format: cyclonedx-json
+          output-file: ${{ matrix.image }}-image-sbom.cdx.json
+          artifact-name: ${{ matrix.image }}-image-sbom.cdx.json
+          syft-version: v${{ env.SYFT_VERSION }}
+
       - name: Scan published image with Grype
         id: grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
@@ -115,6 +151,7 @@ jobs:
           output-format: json
           output-file: grype-image.json
           grype-version: v${{ env.GRYPE_VERSION }}
+          config: .grype.yaml
 
       - name: Resumen de hallazgos
         if: always()
