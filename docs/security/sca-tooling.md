@@ -5,7 +5,8 @@
 `.sca-tools.env` es la **fuente única** de `SYFT_VERSION` y `GRYPE_VERSION`. Los workflows
 `sca.yml`, `release.yml` y `db-image.yml` la cargan tras el checkout con
 `cat .sca-tools.env >> "$GITHUB_ENV"` y la pasan como `syft-version`/`grype-version` (no se fijan
-literales en los workflows); `scripts/security-check.sh` comprueba que las versiones locales coinciden.
+literales en los workflows); `scripts/security-check.sh` comprueba que las versiones locales
+coinciden y **falla** si no, porque el veredicto dejaría de ser comparable con CI.
 
 ## Imágenes base fijadas
 
@@ -19,13 +20,17 @@ una nueva versión o digest. No se usan etiquetas mutables.
 realmente empaquetadas; escanear sólo `pom.xml` dejaría fuera Tomcat, Jackson, etc.):
 
 - artefacto de CI `backend-sbom.cdx.json`, retención 30 días;
-- asset del GitHub Release (job `release-sbom`).
+- asset del GitHub Release (job `release-sbom`);
+- SBOM de las imágenes `spring-backend-tfg-image-sbom.cdx.json` (gate de release),
+  `postgres-tfg-image-sbom.cdx.json` (`db-image.yml`) y `<imagen>-image-sbom.cdx.json` en el cron
+  de imágenes publicadas; en los tres casos se genera con Syft desde la imagen etiquetada.
 
 ## Gate
 
-Grype escanea el SBOM con `severity-cutoff: high`, `only-fixed: true` y `fail-build: true`: falla
-con `CRITICAL`/`HIGH` que tengan parche. Las vulnerabilidades sin parche no bloquean y deben
-registrarse como excepción.
+Grype escanea con `severity-cutoff: high`, `only-fixed: true` y `fail-build: true`: falla con
+`CRITICAL`/`HIGH` que tengan parche. Las vulnerabilidades sin parche no bloquean: `sca.yml` genera
+además un informe completo (`grype-all.json`) que las publica en el resumen del job y las deja
+sujetas al registro de excepciones.
 
 Frontera con el resto del SCA:
 

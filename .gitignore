@@ -37,6 +37,11 @@ build/
 docker-compose.override.yml
 sbom.json
 
+### SCA (artefactos generados por syft/grype) ###
+sbom.cdx.json
+*-image-sbom.cdx.json
+grype-*.json
+
 ### Node ###
 node_modules/
 bun.lock
