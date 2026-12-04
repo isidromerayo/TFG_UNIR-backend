@@ -49,7 +49,14 @@ fi
 print_section "2️⃣  Trivy filesystem scan (pom.xml + JARs)"
 
 if command -v trivy &> /dev/null; then
-    if trivy fs --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed . 2>&1; then
+    # Trivy resuelve los POMs transitivos desde ~/.m2 y, si faltan, los descarga de
+    # Maven Central (que puede responder 429 y bloquear la IP). Poblamos la caché y
+    # forzamos el modo offline para no depender de la red.
+    if [ -x ./mvnw ]; then
+        echo -e "${BLUE}📦 Poblando caché Maven (~/.m2) antes del escaneo...${NC}"
+        ./mvnw -q -B dependency:go-offline || echo -e "${YELLOW}⚠️  Caché Maven incompleta; el escaneo seguirá en modo offline${NC}"
+    fi
+    if trivy fs --offline-scan --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed . 2>&1; then
         echo -e "${GREEN}✅ Trivy: sin vulnerabilidades CRITICAL/HIGH fijables${NC}"
     else
         echo -e "${RED}❌ Trivy: vulnerabilidades detectadas (ver arriba)${NC}"
