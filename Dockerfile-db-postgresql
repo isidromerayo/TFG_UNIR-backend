@@ -1,5 +1,19 @@
 FROM docker.io/postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
 
+# Parches de seguridad del sistema operativo.
+#
+# El FROM fija versión + digest para que el build sea reproducible, pero la
+# imagen oficial de PostgreSQL se reconstruye a su ritmo: el digest fijado
+# puede llevar semanas por detrás de Debian y arrastrar paquetes con parche
+# publicado (p. ej. OpenSSL 3.5.9 cuando trixie-security ya sirve 3.5.10).
+# El gate SCA (`only-fixed: true`) falla en cuanto ocurre, así que aplicamos
+# aquí las actualizaciones del snapshot de Debian (trixie, trixie-updates y
+# trixie-security) en cada build. No fijamos versiones exactas a propósito:
+# cuando Debian sustituya un paquete, el build seguiría funcionando.
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/*
+
 # POSTGRES_DB y POSTGRES_USER no son secretos: se pueden fijar como valores
 # por defecto en la imagen. POSTGRES_PASSWORD NO se embebe aquí para evitar
 # que quede expuesta en el historial de capas (docker history).
