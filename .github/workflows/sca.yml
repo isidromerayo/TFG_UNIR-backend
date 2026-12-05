@@ -65,7 +65,7 @@ jobs:
           if-no-files-found: error
 
   grype:
-    name: Grype (SBOM del JAR)
+    name: Grype (SBOM)
     needs: sbom
     if: github.event_name != 'release'
     runs-on: ubuntu-latest
