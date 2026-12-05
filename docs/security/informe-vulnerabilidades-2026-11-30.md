@@ -85,6 +85,49 @@ clustering ni TLS-PSK). Se acepta como excepción auditable en `.grype.yaml` +
 `accepted-advisories.md` (`source: grype`); el script comprueba Maven Central y fallará solo cuando
 11.0.30 se publique.
 
+## Addendum 2026-12-04 — issues Aikido no cubiertos por el bump
+
+Revisando el detalle de los issues que Aikido listó para este repo (semana del 30-11), el bump
+4.1.3 cubrió también —de serie, vía su BOM— **spring-hateoas** (CVE-2026-59376, `PropertyUtils` →
+3.1.4), **spring-data-rest-core** (bypass de autorización → 5.1.3, data BOM 2026.0.3),
+**json-smart** (interpretation conflict → 2.6.1, scope test) y el bypass de encoding en
+**spring-beans** (Framework 7.0.11). Quedaban tres frentes:
+
+### 1. pgjdbc 42.7.14 → 42.7.15 (HIGH, cerrado en este PR)
+
+**CVE-2026-134841** y **CVE-2026-134842**: el escape-parser JDBC de pgjdbc malinterpreta texto
+entrecomillado (un `}` dentro de un literal cierra un escape JDBC); con `preferQueryMode=simple`
+un valor de parámetro puede acabar ejecutándose como SQL. Fix publicado el 23-11-2026 en
+**42.7.15**, que Boot 4.1.3 aún no gestiona → override `<postgresql.version>42.7.15</postgresql.version>`.
+
+Aplicabilidad: **no explotable aquí** (HikariCP/JPA usan el modo extendido por defecto y no hay
+concatenación de SQL con input de usuario), pero existía versión parcheada → la regla del repo es
+subir, no aceptar.
+
+### 2. jaxb-core 4.0.9, XXE (HIGH, aceptado sin fix upstream)
+
+**CVE-2026-92877** (AIKIDO-2026-894615): los *factory methods* de JAXB confiaban solo en
+`FEATURE_SECURE_PROCESSING` contra XXE. **No hay release parcheada**: 4.0.9 es la última de la
+línea 4.0.x y el fix vive en `master` de eclipse-ee4j/jaxb-ri (eclipse-ee4j/jaxb-ri#2031). OSV
+tiene el advisory pero **sin mapeo Maven** (`affected[].package: null`) — y su `POST /v1/query`
+devolvió 400 durante toda la oleada — por lo que la expiración se registra en
+`accepted-advisories.md` con `source: grype` (comprobación de Maven Central contra `4.0.10`).
+Alcance: `jaxb-core` es transitivo *runtime* vía Hibernate; la app no parsea XML no confiable
+(entradas JSON por DTOs), sin superficie explotable.
+
+### 3. Falsos positivos de Aikido Secrets (sin cambio)
+
+"Generic API Key" en `docker-compose.yml` y `scripts/podman-pod.sh`: el detector casó con los
+placeholders `${POSTGRES_PASSWORD:?…}` / `${JWT_SECRET:?…}` y con la mención documental a
+`NVD_API_KEY` — no hay valores literales (regla: sin defaults de secretos, verificado por
+`SecretsConfigurationTest`). Marcar como FP en Aikido Vault.
+
+### 4. Template injection en workflows (pendiente, PR `security/harden-github-workflows`)
+
+Aikido Code marcó CRITICAL la interpolación directa de `${{ inputs.* }}` (release.yml) y de
+`github.event.head_commit.message` (notify-monorepo.yml) dentro de bloques `run:`. Se trata en su
+propia rama; `deploy.yml` y `db-image.yml` ya usaban el patrón `env:`.
+
 ## Estado final
 
 **0 vulnerabilidades explotables** en el classpath tras el bump. Los advisories del 19/11 quedan

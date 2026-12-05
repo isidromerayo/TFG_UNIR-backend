@@ -4,6 +4,7 @@
 - Java 21 + Spring Boot 4.1.3 + Maven 3.10.1 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
 - Spring Framework 7.0.11, Spring Security 7.1.3 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
 - **Tomcat 11.0.29 por override** (`<tomcat.version>`): Boot 4.1.3 mantiene 11.0.27, afectado por CVE-2026-116561 / CVE-2026-118028 (CRITICAL) y 6 HIGH corregidos en 11.0.29 (detectado por Grype sobre el JAR, no por OSV/Trivy)
+- **pgjdbc 42.7.15 por override** (`<postgresql.version>`): Boot 4.1.3 mantiene 42.7.14, afectado por CVE-2026-134841/134842 (escape-parser JDBC → SQLi con `preferQueryMode=simple`, no explotable aquí); fix 42.7.15 publicado el 23-11 (detección: Aikido)
 - Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.0 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
@@ -197,6 +198,15 @@ El único hallazgo restante, **CVE-2026-133325** (cluster TLS-PSK + TLS 1.3, no 
 despliegue; fix 11.0.30 *not yet released*), se acepta como excepción en `.grype.yaml` +
 `accepted-advisories.md` (`source: grype`). El script la expira automáticamente en cuanto 11.0.30
 aparezca en Maven Central.
+Addendum 04-12-2026: el triaje completo del listado de Aikido dejó dos frentes más. **pgjdbc
+42.7.14** (CVE-2026-134841/134842, HIGH) → override `<postgresql.version>42.7.15</postgresql.version>`.
+**jaxb-core 4.0.9** (CVE-2026-92877, XXE): sin release parcheada (fix en `master` de
+eclipse-ee4j/jaxb-ri, issue #2031) y OSV sin mapeo Maven del advisory — se acepta con entrada
+`source: grype` que caduca cuando 4.0.10 aparezca en Maven Central; la app no parsea XML no
+confiable. La "Generic API Key" de Aikido Secrets en `docker-compose.yml`/`podman-pod.sh` es
+**falso positivo** (placeholders `${VAR:?…}` sin defaults, sin valores literales). El hallazgo de
+Aikido Code sobre template injection en `release.yml`/`notify-monorepo.yml` se trata en
+`security/harden-github-workflows`. Addendum en el informe del 30-11.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule
@@ -244,16 +254,17 @@ que OSV aún no indexa— y **falla** en cuanto aparezca una versión
 parcheada para el paquete Maven afectado; entonces se sube la dependencia (o el override de Boot) y
 se borra la entrada. No confundir con los falsos positivos de CPE de arriba: ahí no hay nada que
 parchear.
-Estado actual: **1 advisory aceptado** — CVE-2026-133325 (`tomcat-embed-core` 11.0.29, cluster
-TLS-PSK no aplicable a este despliegue; fix 11.0.30 sin publicar). Caduca automáticamente con el
-recheck cuando 11.0.30 aparezca en Maven Central.
+Estado actual: **2 advisories aceptados** — CVE-2026-133325 (`tomcat-embed-core` 11.0.29, cluster
+TLS-PSK no aplicable a este despliegue; fix 11.0.30 sin publicar) y CVE-2026-92877 (`jaxb-core`
+4.0.9, XXE sin release; fix solo en `master` de jaxb-ri). Ambos caducan automáticamente con el
+recheck cuando su `fixedVersion` aparezca en Maven Central.
 
 ## Skills
 Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `java-spring-development`, `xp-tdd-practices`, `testing-standards`, `action-tdd`, `task-validate`, `task-testing-review`
 Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `codely-doc-create`, `codely-plan-create-gitlab`, `codely-plan_phase-implement-gitlab`, `find-skills`
 
 ---
-**Updated:** 2026-10-31
+**Updated:** 2026-12-04
 
 ## SCA (Syft + Grype)
 
