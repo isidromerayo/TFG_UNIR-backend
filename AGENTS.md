@@ -210,7 +210,7 @@ Aikido Code sobre template injection en `release.yml`/`notify-monorepo.yml` se t
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule
-semanal + dispatch; el escaneo rápido en PRs lo hacen `security-osv.yml` y `security-trivy.yml`.)
+semanal + dispatch; el escaneo rápido en PRs lo hace `sca.yml` sobre el SBOM del JAR.)
 > **Requiere `NVD_API_KEY` en AMBOS almacenes de secretos**: el de Actions y el de **Dependabot**
 > (Settings → Secrets and variables → Dependabot). Los PRs de Dependabot leen solo de su propio
 > almacén, así que si la clave falta ahí el scan se omite (skipped) en lugar de fallar el build.
@@ -227,18 +227,20 @@ semanal + dispatch; el escaneo rápido en PRs lo hacen `security-osv.yml` y `sec
 
 ### Security workflows y comandos
 
-Un workflow por herramienta, para que fallen y se programen de forma independiente:
+Un pipeline SCA unificado sobre el SBOM del JAR, más OWASP para el escaneo profundo:
 
-- **`.github/workflows/security-osv.yml`** ("OSV Scanner"): OSV Scanner sobre `pom.xml` (transitivas vía
-  deps.dev) en `push`/`pull_request`/`schedule` diario/`workflow_dispatch`. **Gate duro** en PRs +
-  accepted-advisories recheck.
-- **`.github/workflows/security-trivy.yml`** ("Trivy Scan"): Trivy filesystem scan (CRITICAL/HIGH,
-  `ignore-unfixed`) con los mismos triggers. **Gate duro** en PRs + accepted-advisories recheck.
+- **`.github/workflows/sca.yml`** ("SCA (SBOM: Syft + Grype + OSV + Trivy)"): construye el JAR una vez,
+  genera el SBOM CycloneDX con Syft (`backend-sbom`) y lo comparten **Grype**, **OSV Scanner** y
+  **Trivy** en jobs independientes (cada uno con su gate duro en PRs + accepted-advisories recheck).
+  Triggers: `push`/`pull_request`/`schedule` diario (`0 2 * * *`)/`workflow_dispatch`; el evento
+  `release` solo ejecuta el job `release-sbom`. Trivy conserva además, en modo informativo, el escaneo
+  de secretos (`fs --scanners secret`) y de misconfiguraciones (`config`).
+  Escanear el SBOM evita que las herramientas resuelvan dependencias contra Maven Central (429).
 - **`.github/workflows/owasp-dependency-check-maven.yml`**: escaneo profundo con OWASP Dependency-Check
   (NVD). Solo `schedule` semanal (`0 3 * * 0`) + `workflow_dispatch`, para no bloquear PRs ni tardar
   en cada push.
-- Local: `./scripts/security-check.sh` (OSV Scanner + Trivy si están instalados + accepted recheck);
-  `./scripts/check-accepted-advisories.sh` (revisión de advisories aceptados).
+- Local: `./scripts/security-check.sh` (build + SBOM + OSV Scanner + Trivy + Grype si están instalados +
+  accepted recheck); `./scripts/check-accepted-advisories.sh` (revisión de advisories aceptados).
 
 ### Dependency-Check False Positives (Boot 4.1.2 — escaneo 2026-10-30)
 These entries are flagged by the CPE matcher but do **not** affect the project:
@@ -264,12 +266,15 @@ Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `ja
 Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `codely-doc-create`, `codely-plan-create-gitlab`, `codely-plan_phase-implement-gitlab`, `find-skills`
 
 ---
-**Updated:** 2026-12-04
+**Updated:** 2026-12-05
 
-## SCA (Syft + Grype)
+## SCA (SBOM unificado: Syft + Grype + OSV + Trivy)
 
-- `./scripts/security-check.sh` ejecuta Syft y Grype además del resto de comprobaciones.
-- Workflow `sca.yml`: SBOM CycloneDX + Grype (`CRITICAL`/`HIGH` con parche bloquean) y cron diario de la imagen publicada.
+- `sca.yml` construye el JAR, genera el SBOM CycloneDX con Syft y lo comparte entre Grype, OSV Scanner
+  y Trivy: un único inventario y ningún escáner resuelve dependencias contra Maven Central (429).
+  `CRITICAL`/`HIGH` con parche bloquean en Grype y Trivy; OSV mantiene su gate duro. Cron diario
+  (`0 2 * * *`) del repositorio y de las imágenes publicadas.
+- `./scripts/security-check.sh` replica el flujo en local (build + SBOM + los tres scanners).
 - Versiones en `.sca-tools.env`; imágenes base fijadas por digest y renovadas por Dependabot (`docker`).
 - Excepciones en `.grype.yaml`, siempre registradas en `docs/security/accepted-advisories.md`.
 - Detalle: `docs/security/sca-tooling.md`.
