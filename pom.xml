@@ -38,6 +38,12 @@
 		     Mantiene Tomcat 11.0.27, afectado por CVE-2026-116561 y CVE-2026-118028
 		     (Critical) y 6 High corregidos en 11.0.29: se fija aquí. -->
 		<tomcat.version>11.0.29</tomcat.version>
+		<!-- pgjdbc 42.7.14 (gestionada por Boot 4.1.3) afectada por CVE-2026-134841 y
+		     CVE-2026-134842 (escape parser JDBC -> SQL injection con
+		     preferQueryMode=simple). Fix publicado el 23-11-2026 en 42.7.15, que
+		     Boot aun no gestiona: se fija aqui. Deteccion: Aikido 30-11-2026.
+		     No aplicable a este despliegue (modo extendido + JPA), pero se sube. -->
+		<postgresql.version>42.7.15</postgresql.version>
 		<jjwt.version>0.13.0</jjwt.version>
 		<commons-lang3.version>3.20.0</commons-lang3.version>
 		<springdoc-openapi-starter-webmvc-ui.version>3.2.0</springdoc-openapi-starter-webmvc-ui.version>

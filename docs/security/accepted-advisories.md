@@ -49,11 +49,36 @@ falla si una regla de `.grype.yaml` no tiene entrada en el registro.
       "source": "grype",
       "mavenGroup": "org.apache.tomcat.embed",
       "fixedVersion": "11.0.30"
+    },
+    {
+      "id": "CVE-2026-92877",
+      "package": "jaxb-core",
+      "version": "4.0.9",
+      "route": "org.springframework.boot:spring-boot-starter-data-jpa → org.hibernate.orm:hibernate-core → org.glassfish.jaxb:jaxb-runtime → org.glassfish.jaxb:jaxb-core",
+      "source": "grype",
+      "mavenGroup": "org.glassfish.jaxb",
+      "fixedVersion": "4.0.10"
     }
   ]
 }
 ```
 
-Estado a 2026-11-30: **1 advisory aceptado** (CVE-2026-133325, arriba). Excepto esa excepción
-auditada, el classpath no tiene vulnerabilidades reales pendientes (últimas revisiones:
+Estado a 2026-12-04: **2 advisories aceptados**.
+
+1. **CVE-2026-133325** (Tomcat, arriba): cluster TLS-PSK + TLS 1.3, no aplicable a este
+   despliegue; fix 11.0.30 sin publicar.
+2. **CVE-2026-92877** (`jaxb-core` 4.0.9, HIGH — XXE en los *factory methods* de JAXB,
+   `FEATURE_SECURE_PROCESSING` insuficiente en ciertos JAXP; Aikido lo referencia como
+   AIKIDO-2026-894615): **no hay versión parcheada publicada** — 4.0.9 es la última de la
+   línea 4.0.x y el fix está en `master` de eclipse-ee4j/jaxb-ri sin release
+   (eclipse-ee4j/jaxb-ri#2031). OSV aún no indexa el mapeo Maven del advisory (registro con
+   `package: null` y `POST /v1/query` respondiendo 400 durante la oleada de noviembre), por lo
+   que la expiración se comprueba vía Maven Central con `fixedVersion: 4.0.10` (si jaxb-ri
+   publicara con otra numeración, revisar manualmente). Alcance: `jaxb-core` llega de forma
+   transitiva y *runtime* vía Hibernate; la aplicación **no parsea XML no confiable** — todas
+   las entradas pasan por DTOs JSON explícitos y ningún endpoint acepta XML. No hay superficie
+   explotable en este despliegue.
+
+Excepto estas dos excepciones auditadas, el classpath no tiene vulnerabilidades reales
+pendientes (últimas revisiones:
 `docs/security/informe-vulnerabilidades-2026-11-30.md` y `informe-vulnerabilidades-2026-10-30.md`).
