@@ -38,20 +38,25 @@ permissions:
 
 jobs:
   release:
-    name: Release v${{ inputs.release_version }}
+    name: Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - name: Validate inputs
+        # Aikido "Template Injection in GitHub Workflows": los inputs de
+        # workflow_dispatch nunca se interpolan directos en el script; via env.
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          NEXT_VERSION: ${{ inputs.next_version }}
         run: |
-          for v in "${{ inputs.release_version }}" "${{ inputs.next_version }}"; do
+          for v in "$RELEASE_VERSION" "$NEXT_VERSION"; do
             if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
               echo "::error::Version invalida: '$v' (formato esperado X.Y.Z, sin SNAPSHOT)"
               exit 1
             fi
           done
-          if [ "${{ inputs.release_version }}" = "${{ inputs.next_version }}" ]; then
+          if [ "$RELEASE_VERSION" = "$NEXT_VERSION" ]; then
             echo "::error::release_version y next_version deben ser distintas"
             exit 1
           fi
@@ -88,22 +93,26 @@ jobs:
       - name: Prepare release
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          NEXT_VERSION: ${{ inputs.next_version }}
         run: |
           ARGS=""
           if [ "$DRY_RUN" = "true" ]; then
             ARGS="-DdryRun=true"
           fi
           ./mvnw -B release:prepare $ARGS \
-            -DreleaseVersion=${{ inputs.release_version }} \
-            -DdevelopmentVersion=${{ inputs.next_version }}-SNAPSHOT \
+            -DreleaseVersion="$RELEASE_VERSION" \
+            -DdevelopmentVersion="${NEXT_VERSION}-SNAPSHOT" \
             -DpushChanges=false \
             -Darguments=-DskipTests
 
       - name: Push release commit and tag
         if: inputs.dry_run == false
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           git push origin main
-          git push origin "v${{ inputs.release_version }}"
+          git push origin "v$RELEASE_VERSION"
 
       - name: Log in to Docker Hub
         if: inputs.dry_run == false
@@ -114,7 +123,9 @@ jobs:
 
       - name: Checkout release tag
         if: inputs.dry_run == false
-        run: git checkout "v${{ inputs.release_version }}"
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: git checkout "v$RELEASE_VERSION"
 
       - name: Cargar versiones SCA
         if: inputs.dry_run == false
@@ -129,9 +140,11 @@ jobs:
       # lo escaneado, sin reconstruir.
       - name: Build image for SCA scan
         if: inputs.dry_run == false
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          docker build -f Dockerfile --build-arg VERSION=${{ inputs.release_version }} \
-            -t "isidromerayo/spring-backend-tfg:${{ inputs.release_version }}" \
+          docker build -f Dockerfile --build-arg VERSION="$RELEASE_VERSION" \
+            -t "isidromerayo/spring-backend-tfg:$RELEASE_VERSION" \
             -t "isidromerayo/spring-backend-tfg:latest" .
 
       # SBOM de la imagen que se va a publicar (spec: SBOM por imagen). Se
@@ -167,9 +180,10 @@ jobs:
         if: inputs.dry_run == false
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          gh release create "v${{ inputs.release_version }}" \
-            --title "v${{ inputs.release_version }}" \
+          gh release create "v$RELEASE_VERSION" \
+            --title "v$RELEASE_VERSION" \
             --generate-notes
 
       - name: Clean release working files
