@@ -1,14 +1,14 @@
-name: SCA (Syft + Grype)
+name: "SCA (SBOM: Syft + Grype + OSV + Trivy)"
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  # Vigilancia diaria de las imágenes ya publicadas: detecta CVEs nuevos en
-  # imágenes antiguas sin reconstruirlas.
+  # Escaneo diario: SCA del repositorio + vigilancia de las imágenes ya publicadas
+  # (detecta CVEs nuevos en imágenes antiguas sin reconstruirlas).
   schedule:
-    - cron: '0 4 * * *'
+    - cron: '0 2 * * *'
   workflow_dispatch:
   release:
     types: [published]
@@ -18,10 +18,15 @@ permissions:
 
 # Las versiones de Syft/Grype viven SOLO en .sca-tools.env; cada job la carga
 # tras el checkout (filtrando comentarios: el parser de $GITHUB_ENV no los acepta).
+#
+# Las tres herramientas SCA de repositorio (Grype, OSV Scanner y Trivy) consumen
+# el MISMO SBOM (backend-sbom.cdx.json, CycloneDX) generado por Syft desde el JAR.
+# Así no se resuelven dependencias contra Maven Central (429) ni se obtienen
+# veredictos dispares entre herramientas.
 
 jobs:
-  repository:
-    name: SBOM + Grype (JAR)
+  sbom:
+    name: SBOM (JAR)
     if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
@@ -49,8 +54,36 @@ jobs:
           file: target/backend.jar
           format: cyclonedx-json
           output-file: backend-sbom.cdx.json
-          artifact-name: backend-sbom.cdx.json
           syft-version: v${{ env.SYFT_VERSION }}
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-sbom
+          path: backend-sbom.cdx.json
+          retention-days: 30
+          if-no-files-found: error
+
+  grype:
+    name: Grype (SBOM)
+    needs: sbom
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Cargar versiones SCA
+        run: grep -vE "^\s*(#|$)" .sca-tools.env >> "$GITHUB_ENV"
+
+      - name: Download SBOM
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: backend-sbom
+          path: .
 
       # Gate duro: CRITICAL/HIGH con parche hacen fallar el job.
       - name: Scan SBOM with Grype
@@ -110,6 +143,193 @@ jobs:
             jq -r '.matches[]? | select(.vulnerability.fix.state != "fixed") | "- `\(.artifact.name)@\(.artifact.version)` \(.vulnerability.severity) \(.vulnerability.id) -> sin parche"' grype-all.json \
               || echo "No se pudo parsear el informe."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  osv:
+    name: OSV Scanner (SBOM)
+    needs: sbom
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download SBOM
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: backend-sbom
+          path: .
+
+      # Gate duro: cualquier vulnerabilidad no aceptada hace fallar el job.
+      # `-L` escanea el SBOM CycloneDX sin resolver dependencias contra Maven
+      # Central (el flag largo `--sbom` está deprecado en v2.x).
+      - name: OSV Scanner
+        id: osv
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            -L
+            backend-sbom.cdx.json
+            --format=json
+            --output-file=osv-report.json
+
+      # Mostrar los hallazgos en el log y en el step summary (el JSON va al artifact).
+      - name: Print OSV findings
+        if: always()
+        run: |
+          {
+            echo "## OSV Scanner findings"
+            if [ -s osv-report.json ]; then
+              FINDINGS=$(jq -r '
+                [.results[]?.packages[]? | select(.vulnerabilities != null)
+                 | .package as $pkg | .vulnerabilities[]
+                 | "- `\($pkg.name)@\($pkg.version // "?")` — \(.id): \(.summary // "sin resumen")"]
+                | if length == 0 then "Sin vulnerabilidades detectadas." else .[] end
+              ' osv-report.json 2>/dev/null || echo "No se pudo parsear osv-report.json")
+            else
+              FINDINGS="No se generó osv-report.json."
+            fi
+            echo "$FINDINGS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Advisories aceptados (sin parche upstream): falla si ya hay fix publicado.
+      - name: Accepted advisories recheck (unpatched only)
+        if: always()
+        run: ./scripts/check-accepted-advisories.sh
+
+      - name: Upload OSV report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-report
+          path: osv-report.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  trivy:
+    name: Trivy (SBOM + secrets + config)
+    needs: sbom
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download SBOM
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: backend-sbom
+          path: .
+
+      # Gate duro: CRITICAL/HIGH fijables del mismo SBOM hacen fallar el job.
+      - name: Trivy SBOM scan
+        id: trivy
+        env:
+          TRIVY_OFFLINE_SCAN: 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'sbom'
+          scan-ref: 'backend-sbom.cdx.json'
+          format: 'json'
+          output: 'trivy-report.json'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+          # Pin explícito: sin este input la acción usa su default (v0.70.0).
+          version: 'v0.77.0'
+
+      # Mostrar los hallazgos en el log y en el step summary (el JSON va al artifact).
+      - name: Print Trivy findings
+        if: always()
+        run: |
+          {
+            echo "## Trivy findings (CRITICAL/HIGH, unfixed excluidos)"
+            if [ -s trivy-report.json ]; then
+              FINDINGS=$(jq -r '
+                [.Results[]? | .Target as $target | .Vulnerabilities[]?
+                 | "- `\(.VulnerabilityID)` \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion // "sin fix") (\(.Severity)): \(.Title) [\($target)]"]
+                | if length == 0 then "Sin vulnerabilidades detectadas." else .[] end
+              ' trivy-report.json 2>/dev/null || echo "No se pudo parsear trivy-report.json")
+            else
+              FINDINGS="No se generó trivy-report.json."
+            fi
+            echo "$FINDINGS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Paridad con el viejo `trivy fs`: los scanners por defecto son vuln+secret,
+      # y el modo sbom sólo cubre vulnerabilidades. Informativo (no bloquea).
+      # `TRIVY_OFFLINE_SCAN` evita que el parser de `pom.xml` resuelva dependencias
+      # contra Maven Central (429): la cobertura de secretos no lo necesita.
+      - name: Trivy secrets (informativo)
+        if: always()
+        env:
+          TRIVY_OFFLINE_SCAN: 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'secret'
+          format: 'json'
+          output: 'trivy-secrets.json'
+          exit-code: '0'
+          version: 'v0.77.0'
+
+      # Cobertura nueva (el fs anterior no analizaba misconfigs). Informativo.
+      - name: Trivy config (informativo)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+          format: 'json'
+          output: 'trivy-config.json'
+          exit-code: '0'
+          version: 'v0.77.0'
+
+      - name: Resumen de secrets y config
+        if: always()
+        run: |
+          {
+            echo "## Trivy — secrets (no bloquea)"
+            if [ -s trivy-secrets.json ]; then
+              jq -r '[.Results[]?.Secrets[]? | "- \(.RuleID): \(.Title) [\(.Target)]"] | if length == 0 then "Sin secretos detectados." else .[] end' trivy-secrets.json \
+                || echo "No se pudo parsear trivy-secrets.json."
+            else
+              echo "No se generó trivy-secrets.json."
+            fi
+            echo ""
+            echo "## Trivy — config (no bloquea)"
+            if [ -s trivy-config.json ]; then
+              jq -r '[.Results[]? | select(.Misconfigurations != null) | .Target as $target | .Misconfigurations[] | "- \(.ID) \(.Severity): \(.Title) [\($target)]"] | if length == 0 then "Sin misconfiguraciones detectadas." else .[] end' trivy-config.json \
+                || echo "No se pudo parsear trivy-config.json."
+            else
+              echo "No se generó trivy-config.json."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Advisories aceptados (sin parche upstream): falla si ya hay fix publicado.
+      - name: Accepted advisories recheck (unpatched only)
+        if: always()
+        run: ./scripts/check-accepted-advisories.sh
+
+      - name: Upload Trivy reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-reports
+          path: |
+            trivy-report.json
+            trivy-secrets.json
+            trivy-config.json
+          retention-days: 30
+          if-no-files-found: warn
 
   published-images:
     name: Imagen publicada (${{ matrix.image }})

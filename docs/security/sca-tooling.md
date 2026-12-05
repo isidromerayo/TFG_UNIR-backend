@@ -1,4 +1,4 @@
-# SCA: Syft + Grype
+# SCA: SBOM unificado (Syft + Grype + OSV + Trivy)
 
 ## Versiones
 
@@ -17,44 +17,64 @@ una nueva versión o digest. No se usan etiquetas mutables.
 ## SBOM
 
 `sca.yml` genera con Syft un SBOM CycloneDX JSON desde `target/backend.jar` (incluye las transitivas
-realmente empaquetadas; escanear sólo `pom.xml` dejaría fuera Tomcat, Jackson, etc.):
+realmente empaquetadas; escanear sólo `pom.xml` dejaría fuera Tomcat, Jackson, etc.) y lo publica como
+artefacto de CI `backend-sbom` (retención 30 días). **Los tres scanners de repositorio consumen ese
+mismo SBOM**:
 
-- artefacto de CI `backend-sbom.cdx.json`, retención 30 días;
-- asset del GitHub Release (job `release-sbom`);
-- SBOM de las imágenes `spring-backend-tfg-image-sbom.cdx.json` (gate de release),
-  `postgres-tfg-image-sbom.cdx.json` (`db-image.yml`) y `<imagen>-image-sbom.cdx.json` en el cron
-  de imágenes publicadas; en los tres casos se genera con Syft desde la imagen etiquetada.
+- Grype (`sbom: backend-sbom.cdx.json`);
+- OSV Scanner (`-L backend-sbom.cdx.json`), que sólo consulta `api.osv.dev`;
+- Trivy (`scan-type: sbom`).
+
+Así ningún escáner resuelve la cadena de POMs contra Maven Central, que puede responder `429`
+(Sonatype endureció los límites en mayo de 2026) y dejar el check en rojo sin hallazgo real.
+
+El SBOM también viaja como asset del GitHub Release (job `release-sbom`) y el de las imágenes
+`spring-backend-tfg-image-sbom.cdx.json` (gate de release), `postgres-tfg-image-sbom.cdx.json`
+(`db-image.yml`) y `<imagen>-image-sbom.cdx.json` en el cron de imágenes publicadas; en los tres
+casos se genera con Syft desde la imagen etiquetada.
 
 ## Gate
 
-Grype escanea con `severity-cutoff: high`, `only-fixed: true` y `fail-build: true`: falla con
-`CRITICAL`/`HIGH` que tengan parche. Las vulnerabilidades sin parche no bloquean: `sca.yml` genera
-además un informe completo (`grype-all.json`) que las publica en el resumen del job y las deja
-sujetas al registro de excepciones.
+- **Grype**: `severity-cutoff: high`, `only-fixed: true` y `fail-build: true`; falla con
+  `CRITICAL`/`HIGH` que tengan parche. Genera además un informe completo (`grype-all.json`) con los
+  hallazgos sin parche, que no bloquean pero quedan sujetos al registro de excepciones.
+- **Trivy**: `CRITICAL,HIGH`, `ignore-unfixed` y `exit-code: 1` sobre el SBOM. Además, en modo
+  informativo, `fs --scanners secret` (paridad con el antiguo `trivy fs`, que escaneaba
+  vulnerabilidades **y secretos** por defecto; se ejecuta con `--offline-scan` para que el parser de
+  `pom.xml` no resuelva dependencias contra Maven Central) y `config` (misconfiguraciones, cobertura
+  nueva).
+- **OSV Scanner**: gate duro sobre el SBOM; el recheck de advisories aceptados se ejecuta en los
+  tres jobs.
 
 Frontera con el resto del SCA:
 
 | Superficie | Herramienta |
 |---|---|
-| Dependencias declaradas del repo | OSV Scanner + Trivy `fs` + OWASP Dependency-Check (sin cambios) |
-| Imágenes publicadas y procedencia | Syft + Grype (nuevo) |
+| Dependencias empaquetadas en el JAR (inventario único) | Grype + OSV Scanner + Trivy (sobre el mismo SBOM) |
+| Dependencias `test`/`provided` (no entran en el JAR) | OWASP Dependency-Check (barrido semanal) |
+| Imágenes publicadas y procedencia | Syft + Grype |
 
-No se escanea la misma superficie con dos herramientas.
+Diferencia declarada: al escanear el SBOM del JAR, los tres gates cubren sólo dependencias *runtime*.
+Hasta 2026-12-05 OSV y Trivy analizaban `pom.xml` e incluían scopes `test`/`provided`; esa cobertura
+queda en el barrido semanal de OWASP y no en el gate de PR.
 
 ## Vigilancia diaria
 
-El cron `0 4 * * *` escanea las imágenes ya publicadas `isidromerayo/spring-backend-tfg:latest` y
-`isidromerayo/postgres-tfg:latest`, y falla si aparece un `CRITICAL`/`HIGH` con parche posterior al
-release.
+El cron `0 2 * * *` ejecuta el SCA del repositorio y escanea las imágenes ya publicadas
+`isidromerayo/spring-backend-tfg:latest` y `isidromerayo/postgres-tfg:latest`, y falla si aparece un
+`CRITICAL`/`HIGH` con parche posterior al release.
 
 ## Uso local
 
 ```bash
 ./scripts/security-check.sh
 
-# Equivalente directo (requiere el JAR construido):
+# Equivalente directo (construye el JAR y genera el SBOM que comparten los tres scanners):
 ./mvnw -B package -DskipTests
 syft file:target/backend.jar -o cyclonedx-json > sbom.cdx.json
+osv-scanner scan source -L sbom.cdx.json
+trivy sbom --offline-scan --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed sbom.cdx.json
+trivy fs --scanners secret --offline-scan .
 grype sbom:sbom.cdx.json --config .grype.yaml --only-fixed --fail-on high
 ```
 
