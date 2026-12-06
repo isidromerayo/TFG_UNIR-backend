@@ -84,7 +84,7 @@ Este repositorio versiona *skills* (guías y patrones en Markdown) para que los 
 - **PostgreSQL 15+** - Base de datos producción
 - **H2** - Base de datos testing
 - **JWT** - Tokens de autenticación
-- **Swagger/OpenAPI 3.2.0** - Documentación API
+- **Swagger/OpenAPI 3.2.1** - Documentación API
 - **Lombok** - Reducción de boilerplate
 - **JaCoCo** - Cobertura de código
 - **SpotBugs** - Análisis estático

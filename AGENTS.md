@@ -7,7 +7,7 @@
 - **pgjdbc 42.7.15 por override** (`<postgresql.version>`): Boot 4.1.3 mantiene 42.7.14, afectado por CVE-2026-134841/134842 (escape-parser JDBC → SQLi con `preferQueryMode=simple`, no explotable aquí); fix 42.7.15 publicado el 23-11 (detección: Aikido)
 - Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
-- rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.0 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
+- rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.1 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
 - Gotcha: `springdoc.swagger-ui.version` en `src/main/resources/application.properties` debe coincidir con `<swagger-ui.version>` del pom.xml, o `/swagger-ui/*` devuelve 404 (lo detecta `OpenApiDocumentationIT`)
 - H2 (tests), PostgreSQL (prod)
 - JWT auth, CSRF disabled, stateless API
