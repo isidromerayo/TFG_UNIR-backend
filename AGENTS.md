@@ -207,6 +207,12 @@ confiable. La "Generic API Key" de Aikido Secrets en `docker-compose.yml`/`podma
 **falso positivo** (placeholders `${VAR:?…}` sin defaults, sin valores literales). El hallazgo de
 Aikido Code sobre template injection en `release.yml`/`notify-monorepo.yml` se trata en
 `security/harden-github-workflows`. Addendum en el informe del 30-11.
+Revisión del 10/12/2026: el gate Grype del workflow Release (solo-fixed, `--fail-on high`) falló al
+publicar 0.7.8 por **CVE-2026-136270** (HIGH) en `libc6/libc-bin 2.43-2ubuntu2.7`, arrastrado por la
+imagen base `eclipse-temurin:21-jre` (digest fijado, aún sin reconstruir por upstream). Remedado como
+en #220 (postgres): capa `apt-get update && apt-get upgrade -y` en el `Dockerfile` que aplica los
+parches de Ubuntu en cada build sin fijar versiones. Verificado local: `libc6 2.43-2ubuntu2.8`, 0
+HIGH/CRITICAL con fix en la imagen reconstruida.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule

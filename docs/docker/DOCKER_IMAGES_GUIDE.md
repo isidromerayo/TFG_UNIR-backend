@@ -145,6 +145,11 @@ podman build --build-arg VERSION=0.7.1 -t localhost/isidromerayo/spring-backend-
 podman tag localhost/isidromerayo/spring-backend-tfg:0.7.1 localhost/isidromerayo/spring-backend-tfg:latest
 ```
 
+> **Nota**: el `Dockerfile` aplica una capa `apt-get upgrade` sobre la imagen base
+> `eclipse-temurin:21-jre` (digest fijado) para incluir los parches de seguridad de Ubuntu
+> pendientes de reconstrucción upstream (p. ej. CVE-2026-136270 en `libc6`). Sin ella, el gate
+> SCA (`only-fixed`) del workflow Release falla en cuanto Ubuntu publica el parche.
+
 #### 4. Verificar Imágenes Construidas
 
 **Con Docker:**
