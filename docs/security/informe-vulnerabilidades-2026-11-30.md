@@ -136,3 +136,24 @@ OSV ingieran los CVE-2026-59xxx para que los gates de CI los reporten por sí so
 
 ---
 **Informe**: 2026-11-30 — previo: `informe-vulnerabilidades-2026-10-30.md`
+
+## Addendum 2026-12-10 — Tomcat 11.0.30 y refresco de la imagen de PostgreSQL
+
+El cron de `sca.yml` del 2026-12-09 (run #48) puso en rojo tres jobs, ninguno por una dependencia
+nueva del classpath:
+
+1. **`Accepted advisories recheck`** (jobs OSV y Trivy): `CVE-2026-133325`
+   (`tomcat-embed-core` 11.0.29) ya tenía parche publicado en Maven Central → **11.0.30**. Se sube
+   el override `<tomcat.version>` a **11.0.30** y se retiran la entrada de
+   `accepted-advisories.md` y el `ignore` de `.grype.yaml` (queda en `ignore: []`). El registro
+   vuelve a **1 advisory aceptado** (CVE-2026-92877, sigue sin release `4.0.10`: 404 en Maven
+   Central).
+2. **`Imagen publicada (postgres-tfg)`** (Grype, `only-fixed: true`): la imagen `postgres-tfg:latest`
+   publicada arrastra **libc6 2.41-12+deb13u5** (Debian 13.8) con 2 HIGH — CVE-2026-84243 y
+   CVE-2026-136270 — y 8 MEDIUM/LOW, todos con fix en **2.41-12+deb13u6**. No es código del
+   proyecto: la imagen quedó desactualizada respecto a `trixie-security`. `Dockerfile-db-postgresql`
+   ya aplica `apt-get update && apt-get upgrade`, así que basta **reconstruir y republicar**
+   (`db-image.yml`, `workflow_dispatch`) para que el gate vuelva a pasar.
+
+Verificación local: `./scripts/check-accepted-advisories.sh` y build del JAR con el SBOM
+(`./scripts/security-check.sh`) antes de abrir la PR.
