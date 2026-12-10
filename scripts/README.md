@@ -18,7 +18,7 @@ Script para construir y publicar la imagen del backend en Docker Hub. Solo publi
 ./scripts/publish-images.sh --dry-run
 
 # Especificar versión manualmente
-./scripts/publish-images.sh --version 0.6.2
+./scripts/publish-images.sh --version 0.7.9
 
 # Omitir login en Docker Hub
 ./scripts/publish-images.sh --skip-login
@@ -55,7 +55,7 @@ Script para construir y publicar la imagen de PostgreSQL en Docker Hub.
 ./scripts/publish-db-image.sh
 
 # Versión específica
-./scripts/publish-db-image.sh 1.1
+./scripts/publish-db-image.sh 1.4
 
 # Solo mostrar qué haría
 ./scripts/publish-db-image.sh --dry-run

@@ -1,5 +1,44 @@
 # Changelog - Imágenes Docker
 
+> Nota: entre esta entrada y la de `0.4.0` se publicaron releases del backend (`0.7.0`–`0.7.7`)
+> y republicaciones de la BD (`1.2`, `1.3`) cuya documentación detallada vive en las
+> GitHub Releases del repositorio y en `AGENTS.md` (Known Vulnerabilities).
+
+## [0.7.9] - Backend - 2026-12-10
+
+### 🚀 Publicación (workflow `release.yml`)
+
+#### Security
+- **Tomcat embebido 11.0.30** (override de Boot): CVE-2026-133325; los CRITICAL
+  CVE-2026-116561/118028 ya venían corregidos desde 11.0.29 (release 0.7.7)
+- **pgjdbc 42.7.15** (override de Boot, #216): CVE-2026-134841/134842 (HIGH, escape-parser JDBC → SQLi);
+  es la primera imagen publicada que lo incluye (el pin entró tras v0.7.7 y el intento 0.7.8 no se publicó)
+- **libc6 2.43-2ubuntu2.8** en la imagen base: CVE-2026-136270 (HIGH), parcheado con la capa
+  `apt-get upgrade` del `Dockerfile` (#225)
+- Spring Boot 4.1.3 (Framework 7.0.11 + Security 7.1.3 + Jackson 3.1.8), springdoc 3.2.1, swagger-ui 5.34.1 (DOMPurify 3.4.17)
+
+#### Notes
+- El intento de release **0.7.8 quedó bloqueado** por el gate Grype de `release.yml` (CVE-2026-136270
+  en la base). El tag git `v0.7.8` se conserva como histórico: no hay imagen ni GitHub Release con esa versión
+- 0.7.7 (30/11/2026) tenía Boot 4.1.3 + Tomcat 11.0.29 pero aún pgjdbc 42.7.14 y libc6 vulnerable;
+  0.7.9 es la primera imagen con los tres parches (Tomcat, pgjdbc, libc) simultáneos
+
+---
+
+## [1.4] - PostgreSQL - 2026-12-10
+
+### 🚀 Publicación
+
+#### Security
+- Republicación con `Dockerfile-db-postgresql` tras #220 (capa `apt-get upgrade` con los parches
+  Debian trixie/trixie-updates/trixie-security: OpenSSL 3.5.10, etc.). Las `1.2`/`1.3` intermedias
+  no documentaron cambios estructurales
+
+#### Notes
+- `docker-compose.yml`, `scripts/podman-pod.sh` y `DOCKER_IMAGES_GUIDE.md` actualizados a `1.4`
+
+---
+
 ## [1.1] - PostgreSQL - 2026-09-14
 
 ### 🚀 Publicación

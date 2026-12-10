@@ -78,7 +78,7 @@ curl -I -X OPTIONS http://localhost:8080/api/cursos \
 
 ```bash
 # 1. Actualizar docker-compose.yml con la nueva versión
-# Cambiar: image: "isidromerayo/spring-backend-tfg:0.6.2"
+# Cambiar a la última release, p. ej.: image: "isidromerayo/spring-backend-tfg:0.7.9"
 
 # 2. Levantar servicios
 docker compose up -d

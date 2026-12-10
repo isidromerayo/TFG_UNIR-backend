@@ -543,7 +543,7 @@ cd backend
 
 # Construir imagen (la contraseña NO se embebe: se pasa en runtime)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.1 .
+    -t isidromerayo/postgres-tfg:1.4 .
 ```
 
 ##### Publicar imágenes en Docker Hub
@@ -766,7 +766,7 @@ podman run --name postgres-tfg -p 5432:5432 -d postgres:17
 
 ##### Construir imagen del backend con Podman
 
-> **⚠️ Importante**: El `Dockerfile` usa `docker.io/eclipse-temurin:21-jdk` (registry completo) para asegurar compatibilidad con Podman y Docker. Podman requiere especificar el registry explícitamente.
+> **⚠️ Importante**: El `Dockerfile` usa `docker.io/eclipse-temurin:21-jre` (registry completo) para asegurar compatibilidad con Podman y Docker. Podman requiere especificar el registry explícitamente.
 
 ```bash
 cd backend
