@@ -44,12 +44,12 @@ git checkout main && git push origin main --tags
 
 ```bash
 # Con Docker
-docker pull isidromerayo/postgres-tfg:1.1
-docker pull isidromerayo/spring-backend-tfg:0.7.1
+docker pull isidromerayo/postgres-tfg:1.4
+docker pull isidromerayo/spring-backend-tfg:0.7.9
 
 # Con Podman
-podman pull docker.io/isidromerayo/postgres-tfg:1.1
-podman pull docker.io/isidromerayo/spring-backend-tfg:0.7.1
+podman pull docker.io/isidromerayo/postgres-tfg:1.4
+podman pull docker.io/isidromerayo/spring-backend-tfg:0.7.9
 ```
 
 ### Usar con Docker Compose
@@ -59,11 +59,11 @@ El archivo `docker-compose.yml` ya está configurado para usar estas imágenes:
 ```yaml
 services:
   postgres_db:
-    image: "isidromerayo/postgres-tfg:1.1"
+    image: "isidromerayo/postgres-tfg:1.4"
     # ...
 
   api_service:
-    image: "isidromerayo/spring-backend-tfg:0.7.1"
+    image: "isidromerayo/spring-backend-tfg:0.7.9"
     # ...
 ```
 
@@ -120,29 +120,29 @@ La imagen no embebe `POSTGRES_PASSWORD` — se pasa en runtime vía `docker-comp
 **Con Docker:**
 ```bash
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.1 .
-docker tag isidromerayo/postgres-tfg:1.1 isidromerayo/postgres-tfg:latest
+    -t isidromerayo/postgres-tfg:1.4 .
+docker tag isidromerayo/postgres-tfg:1.4 isidromerayo/postgres-tfg:latest
 ```
 
 **Con Podman:**
 ```bash
 podman build -f Dockerfile-db-postgresql \
-    -t localhost/isidromerayo/postgres-tfg:1.1 .
-podman tag localhost/isidromerayo/postgres-tfg:1.1 localhost/isidromerayo/postgres-tfg:latest
+    -t localhost/isidromerayo/postgres-tfg:1.4 .
+podman tag localhost/isidromerayo/postgres-tfg:1.4 localhost/isidromerayo/postgres-tfg:latest
 ```
 
 #### 3. Construir Imagen del Backend
 
 **Con Docker:**
 ```bash
-docker build --build-arg VERSION=0.7.1 -t isidromerayo/spring-backend-tfg:0.7.1 .
-docker tag isidromerayo/spring-backend-tfg:0.7.1 isidromerayo/spring-backend-tfg:latest
+docker build --build-arg VERSION=0.7.9 -t isidromerayo/spring-backend-tfg:0.7.9 .
+docker tag isidromerayo/spring-backend-tfg:0.7.9 isidromerayo/spring-backend-tfg:latest
 ```
 
 **Con Podman:**
 ```bash
-podman build --build-arg VERSION=0.7.1 -t localhost/isidromerayo/spring-backend-tfg:0.7.1 .
-podman tag localhost/isidromerayo/spring-backend-tfg:0.7.1 localhost/isidromerayo/spring-backend-tfg:latest
+podman build --build-arg VERSION=0.7.9 -t localhost/isidromerayo/spring-backend-tfg:0.7.9 .
+podman tag localhost/isidromerayo/spring-backend-tfg:0.7.9 localhost/isidromerayo/spring-backend-tfg:latest
 ```
 
 > **Nota**: el `Dockerfile` aplica una capa `apt-get upgrade` sobre la imagen base
@@ -164,9 +164,9 @@ podman images | grep isidromerayo
 
 Deberías ver:
 ```
-isidromerayo/postgres-tfg          1.1      ...    ...    ...
+isidromerayo/postgres-tfg          1.4      ...    ...    ...
 isidromerayo/postgres-tfg          latest   ...    ...    ...
-isidromerayo/spring-backend-tfg   0.7.1    ...    ...    ...
+isidromerayo/spring-backend-tfg   0.7.9    ...    ...    ...
 isidromerayo/spring-backend-tfg   latest   ...    ...    ...
 ```
 
@@ -185,7 +185,7 @@ docker compose up -d
 Actualiza `scripts/podman-pod.sh`:
 
 ```bash
-API_SERVICE_IMAGE="localhost/isidromerayo/spring-backend-tfg:0.7.1"
+API_SERVICE_IMAGE="localhost/isidromerayo/spring-backend-tfg:0.7.9"
 ```
 
 Luego ejecuta:
@@ -233,14 +233,14 @@ Si prefieres hacerlo manualmente:
 
 ```bash
 # Backend
-docker build --build-arg VERSION=0.7.1 -t isidromerayo/spring-backend-tfg:0.7.1 .
-docker push isidromerayo/spring-backend-tfg:0.7.1
+docker build --build-arg VERSION=0.7.9 -t isidromerayo/spring-backend-tfg:0.7.9 .
+docker push isidromerayo/spring-backend-tfg:0.7.9
 docker push isidromerayo/spring-backend-tfg:latest
 
 # PostgreSQL (POSTGRES_PASSWORD se pasa en runtime, no en el build)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.1 .
-docker push isidromerayo/postgres-tfg:1.1
+    -t isidromerayo/postgres-tfg:1.4 .
+docker push isidromerayo/postgres-tfg:1.4
 docker push isidromerayo/postgres-tfg:latest
 ```
 
@@ -265,21 +265,26 @@ docker push isidromerayo/postgres-tfg:latest
 
 | Tag | Descripción |
 |-----|-------------|
+| `1.4` | PostgreSQL 17, última publicación (10/12/2026) con la capa `apt-get upgrade` de parches Debian del `Dockerfile-db-postgresql` (#220) |
+| `1.2` – `1.3` | Republicaciones con la misma estructura; `1.3` (05/12/2026) ya incluye la capa de parcheo Debian |
 | `1.1` | PostgreSQL 17, sin `POSTGRES_PASSWORD` embebida (se pasa en runtime) |
-| `latest` | Referencia a la última versión (`1.1`) |
+| `latest` | Referencia a la última versión (`1.4`) |
 | `1.0` | ⚠️ Versión antigua con `POSTGRES_PASSWORD` embebida en el build |
 
 ### Backend
 
 | Tag | Descripción |
 |-----|-------------|
-| `0.7.6` | Spring Boot 4.1.2 (última release publicada, 22/11/2026) |
-| `0.7.2` – `0.7.5` | Spring Boot 4.1.2 |
-| `latest` | Referencia a la última versión (`0.7.6`) |
+| `0.7.9` | Spring Boot 4.1.3 + Tomcat 11.0.30, pgjdbc 42.7.15 y libc6 parcheado en la base (release de seguridad, 10/12/2026) |
+| `0.7.7` | Spring Boot 4.1.3 (30/11/2026; base con libc6 vulnerable — ver nota) |
+| `0.7.2` – `0.7.6` | Spring Boot 4.1.2 |
+| `latest` | Referencia a la última versión (`0.7.9`) |
 | `0.7.1` | Spring Boot 4.1.1 |
 
-> `main` apunta ya a **Spring Boot 4.1.3** (bump del 30/11/2026 por la oleada de advisories de Spring
-> del 19/11); la próxima release (`0.7.7`) reflejará 4.1.3 en su tag.
+> El tag git **v0.7.8 existe pero no tiene imagen ni GitHub Release**: el intento de publicación
+> del 10/12/2026 fue bloqueado por el gate Grype del workflow Release (CVE-2026-136270, HIGH, en
+> `libc6` de la imagen base). Se documentó en el fix #225 (capa `apt-get upgrade` en el `Dockerfile`)
+> y la release siguiente, **0.7.9**, es la primera que lleva el parche. El tag queda como histórico.
 
 ---
 
@@ -289,10 +294,10 @@ docker push isidromerayo/postgres-tfg:latest
 
 ```bash
 # Inspeccionar imagen
-docker inspect isidromerayo/spring-backend-tfg:0.7.1 | grep -A 5 "Env"
+docker inspect isidromerayo/spring-backend-tfg:0.7.9 | grep -A 5 "Env"
 
 # Ejecutar y verificar logs
-docker run --rm isidromerayo/spring-backend-tfg:0.7.1 | head -20
+docker run --rm isidromerayo/spring-backend-tfg:0.7.9 | head -20
 ```
 
 ---
@@ -308,8 +313,8 @@ docker run --rm isidromerayo/spring-backend-tfg:0.7.1 | head -20
 ```bash
 # Construir localmente
 ./mvnw clean package -Dmaven.test.skip=true
-docker build -f Dockerfile-db-postgresql -t isidromerayo/postgres-tfg:1.1 .
-docker build --build-arg VERSION=0.7.1 -t isidromerayo/spring-backend-tfg:0.7.1 .
+docker build -f Dockerfile-db-postgresql -t isidromerayo/postgres-tfg:1.4 .
+docker build --build-arg VERSION=0.7.9 -t isidromerayo/spring-backend-tfg:0.7.9 .
 ```
 
 ### Error: "unauthorized: incorrect username or password"
