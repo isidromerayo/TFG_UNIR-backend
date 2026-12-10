@@ -42,15 +42,6 @@ falla si una regla de `.grype.yaml` no tiene entrada en el registro.
   "ecosystem": "Maven",
   "advisories": [
     {
-      "id": "CVE-2026-133325",
-      "package": "tomcat-embed-core",
-      "version": "11.0.29",
-      "route": "org.apache.tomcat.embed:tomcat-embed-core (spring-boot-starter-tomcat)",
-      "source": "grype",
-      "mavenGroup": "org.apache.tomcat.embed",
-      "fixedVersion": "11.0.30"
-    },
-    {
       "id": "CVE-2026-92877",
       "package": "jaxb-core",
       "version": "4.0.9",
@@ -63,11 +54,9 @@ falla si una regla de `.grype.yaml` no tiene entrada en el registro.
 }
 ```
 
-Estado a 2026-12-04: **2 advisories aceptados**.
+Estado a 2026-12-10: **1 advisory aceptado**.
 
-1. **CVE-2026-133325** (Tomcat, arriba): cluster TLS-PSK + TLS 1.3, no aplicable a este
-   despliegue; fix 11.0.30 sin publicar.
-2. **CVE-2026-92877** (`jaxb-core` 4.0.9, HIGH — XXE en los *factory methods* de JAXB,
+1. **CVE-2026-92877** (`jaxb-core` 4.0.9, HIGH — XXE en los *factory methods* de JAXB,
    `FEATURE_SECURE_PROCESSING` insuficiente en ciertos JAXP; Aikido lo referencia como
    AIKIDO-2026-894615): **no hay versión parcheada publicada** — 4.0.9 es la última de la
    línea 4.0.x y el fix está en `master` de eclipse-ee4j/jaxb-ri sin release
@@ -79,6 +68,6 @@ Estado a 2026-12-04: **2 advisories aceptados**.
    las entradas pasan por DTOs JSON explícitos y ningún endpoint acepta XML. No hay superficie
    explotable en este despliegue.
 
-Excepto estas dos excepciones auditadas, el classpath no tiene vulnerabilidades reales
+Excepto esta excepción auditada, el classpath no tiene vulnerabilidades reales
 pendientes (últimas revisiones:
 `docs/security/informe-vulnerabilidades-2026-11-30.md` y `informe-vulnerabilidades-2026-10-30.md`).
