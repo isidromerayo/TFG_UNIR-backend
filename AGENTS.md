@@ -5,6 +5,7 @@
 - Spring Framework 7.0.11, Spring Security 7.1.3 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
 - **Tomcat 11.0.30 por override** (`<tomcat.version>`): Boot 4.1.3 mantiene 11.0.27, afectado por CVE-2026-116561 / CVE-2026-118028 (CRITICAL) y 6 HIGH corregidos en 11.0.29 (detectado por Grype sobre el JAR, no por OSV/Trivy); 11.0.30 añade el fix de CVE-2026-133325
 - **pgjdbc 42.7.15 por override** (`<postgresql.version>`): Boot 4.1.3 mantiene 42.7.14, afectado por CVE-2026-134841/134842 (escape-parser JDBC → SQLi con `preferQueryMode=simple`, no explotable aquí); fix 42.7.15 publicado el 23-11 (detección: Aikido)
+- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): Boot 4.1.3 mantiene 4.0.9, afectado por CVE-2026-92877 (XXE) y CVE-2026-148633 (FastInfoset, sin uso aquí); fix 4.0.10 publicado el 10-12 (detección: recheck `accepted-advisories` del SCA del 15-12)
 - Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.1 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
@@ -207,6 +208,10 @@ confiable. La "Generic API Key" de Aikido Secrets en `docker-compose.yml`/`podma
 **falso positivo** (placeholders `${VAR:?…}` sin defaults, sin valores literales). El hallazgo de
 Aikido Code sobre template injection en `release.yml`/`notify-monorepo.yml` se trata en
 `security/harden-github-workflows`. Addendum en el informe del 30-11.
+Addendum 15-12-2026: el recheck `accepted-advisories` del SCA programado falló porque **jaxb-core
+4.0.9 (CVE-2026-92877) ya tenía parche**: jaxb-ri **4.0.10** (publicado 10-12) corrige también
+CVE-2026-148633 (FastInfoset). Remedado con `<glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>`
+y excepción retirada del registro.
 Revisión del 10/12/2026: el gate Grype del workflow Release (solo-fixed, `--fail-on high`) falló al
 publicar 0.7.8 por **CVE-2026-136270** (HIGH) en `libc6/libc-bin 2.43-2ubuntu2.7`, arrastrado por la
 imagen base `eclipse-temurin:21-jre` (digest fijado, aún sin reconstruir por upstream). Remedado como
@@ -262,16 +267,15 @@ que OSV aún no indexa— y **falla** en cuanto aparezca una versión
 parcheada para el paquete Maven afectado; entonces se sube la dependencia (o el override de Boot) y
 se borra la entrada. No confundir con los falsos positivos de CPE de arriba: ahí no hay nada que
 parchear.
-Estado actual: **1 advisory aceptado** — CVE-2026-92877 (`jaxb-core` 4.0.9, XXE sin release; fix solo
-en `master` de jaxb-ri). Caduca automáticamente con el recheck cuando su `fixedVersion` aparezca en
-Maven Central. (CVE-2026-133325 salió del registro el 10/12/2026 al publicarse Tomcat 11.0.30.)
+Estado actual: **0 advisories aceptados**. (CVE-2026-92877 salió del registro el 15/12/2026 al
+publicarse jaxb-ri 4.0.10; CVE-2026-133325 salió el 10/12/2026 al publicarse Tomcat 11.0.30.)
 
 ## Skills
 Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `java-spring-development`, `xp-tdd-practices`, `testing-standards`, `action-tdd`, `task-validate`, `task-testing-review`
 Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `codely-doc-create`, `codely-plan-create-gitlab`, `codely-plan_phase-implement-gitlab`, `find-skills`
 
 ---
-**Updated:** 2026-12-05
+**Updated:** 2026-12-15
 
 ## SCA (SBOM unificado: Syft + Grype + OSV + Trivy)
 
