@@ -21,7 +21,7 @@ services:
   postgres_db:
     container_name: postgres_db
     hostname: postgres_db
-    image: "isidromerayo/postgres-tfg:1.1"
+    image: "isidromerayo/postgres-tfg:1.4"
     ports:
       - "5432:5432"
     volumes:
@@ -55,7 +55,7 @@ services:
   api_service:
     container_name: api_service
     hostname: api_service
-    image: "isidromerayo/spring-backend-tfg:0.7.1"
+    image: "isidromerayo/spring-backend-tfg:0.7.9"
     build: .
     ports:
       - "8080:8080"

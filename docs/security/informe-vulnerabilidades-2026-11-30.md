@@ -104,16 +104,18 @@ Aplicabilidad: **no explotable aquí** (HikariCP/JPA usan el modo extendido por 
 concatenación de SQL con input de usuario), pero existía versión parcheada → la regla del repo es
 subir, no aceptar.
 
-### 2. jaxb-core 4.0.9, XXE (HIGH, aceptado sin fix upstream)
+### 2. jaxb-core 4.0.9, XXE (HIGH) — resuelto el 2026-12-15
 
 **CVE-2026-92877** (AIKIDO-2026-894615): los *factory methods* de JAXB confiaban solo en
-`FEATURE_SECURE_PROCESSING` contra XXE. **No hay release parcheada**: 4.0.9 es la última de la
-línea 4.0.x y el fix vive en `master` de eclipse-ee4j/jaxb-ri (eclipse-ee4j/jaxb-ri#2031). OSV
-tiene el advisory pero **sin mapeo Maven** (`affected[].package: null`) — y su `POST /v1/query`
-devolvió 400 durante toda la oleada — por lo que la expiración se registra en
-`accepted-advisories.md` con `source: grype` (comprobación de Maven Central contra `4.0.10`).
-Alcance: `jaxb-core` es transitivo *runtime* vía Hibernate; la app no parsea XML no confiable
-(entradas JSON por DTOs), sin superficie explotable.
+`FEATURE_SECURE_PROCESSING` contra XXE. En la fecha de este informe **no había release parcheada**:
+4.0.9 era la última de la línea 4.0.x y el fix vivía en `master` de eclipse-ee4j/jaxb-ri
+(eclipse-ee4j/jaxb-ri#2031); por eso se aceptó con `source: grype` en `accepted-advisories.md`.
+
+**Addendum 2026-12-15**: jaxb-ri publicó **4.0.10** el 2026-12-10 (Maven Central), con el fix de
+CVE-2026-92877 (backport de eclipse-ee4j/jaxb-ri#2013) y de **CVE-2026-148633** (FastInfoset, no
+usado aquí). El recheck `accepted-advisories` del SCA programado del 15-12 falló (comportamiento
+esperado) y se remedó con `<glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>` en `pom.xml`
+(propiedad gestionada por Boot 4.1.3, que fijaba 4.0.9), retirando la entrada del registro.
 
 ### 3. Falsos positivos de Aikido Secrets (sin cambio)
 
@@ -136,3 +138,24 @@ OSV ingieran los CVE-2026-59xxx para que los gates de CI los reporten por sí so
 
 ---
 **Informe**: 2026-11-30 — previo: `informe-vulnerabilidades-2026-10-30.md`
+
+## Addendum 2026-12-10 — Tomcat 11.0.30 y refresco de la imagen de PostgreSQL
+
+El cron de `sca.yml` del 2026-12-09 (run #48) puso en rojo tres jobs, ninguno por una dependencia
+nueva del classpath:
+
+1. **`Accepted advisories recheck`** (jobs OSV y Trivy): `CVE-2026-133325`
+   (`tomcat-embed-core` 11.0.29) ya tenía parche publicado en Maven Central → **11.0.30**. Se sube
+   el override `<tomcat.version>` a **11.0.30** y se retiran la entrada de
+   `accepted-advisories.md` y el `ignore` de `.grype.yaml` (queda en `ignore: []`). El registro
+   vuelve a **1 advisory aceptado** (CVE-2026-92877, sigue sin release `4.0.10`: 404 en Maven
+   Central).
+2. **`Imagen publicada (postgres-tfg)`** (Grype, `only-fixed: true`): la imagen `postgres-tfg:latest`
+   publicada arrastra **libc6 2.41-12+deb13u5** (Debian 13.8) con 2 HIGH — CVE-2026-84243 y
+   CVE-2026-136270 — y 8 MEDIUM/LOW, todos con fix en **2.41-12+deb13u6**. No es código del
+   proyecto: la imagen quedó desactualizada respecto a `trixie-security`. `Dockerfile-db-postgresql`
+   ya aplica `apt-get update && apt-get upgrade`, así que basta **reconstruir y republicar**
+   (`db-image.yml`, `workflow_dispatch`) para que el gate vuelva a pasar.
+
+Verificación local: `./scripts/check-accepted-advisories.sh` y build del JAR con el SBOM
+(`./scripts/security-check.sh`) antes de abrir la PR.

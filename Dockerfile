@@ -1,5 +1,20 @@
 FROM docker.io/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
 
+# Parches de seguridad del sistema operativo (Ubuntu 26.04).
+#
+# El FROM fija versión + digest para que el build sea reproducible, pero la
+# imagen oficial de Eclipse Temurin se reconstruye a su ritmo: el digest fijado
+# puede quedar por detrás del archivo de Ubuntu y arrastrar paquetes con
+# parche publicado (p. ej. libc6 2.43-2ubuntu2.7 frente a 2.43-2ubuntu2.8 por
+# CVE-2026-136270, High, que tumbó el gate del release 0.7.8). El gate SCA
+# (`only-fixed: true`) falla en cuanto ocurre, así que aplicamos aquí la
+# actualización del snapshot de Ubuntu en cada build. No fijamos versiones
+# exactas a propósito: cuando Ubuntu sustituya un paquete, el build seguiría
+# funcionando.
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/*
+
 # Build arguments
 ARG VERSION=0.0.0
 ARG JAR_FILE=target/backend.jar
