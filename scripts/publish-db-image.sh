@@ -20,7 +20,7 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 DOCKER_USER="isidromerayo"
-DB_VERSION="1.1"
+DB_VERSION="1.4"
 DRY_RUN=false
 SKIP_LOGIN=false
 
