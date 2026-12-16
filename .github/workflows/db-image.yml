@@ -1,23 +1,19 @@
 name: Publish DB Image
 
 # Construye y publica la imagen de PostgreSQL con el seed de datos de ejemplo.
-# Se puede lanzar a mano (con la versión que se quiera) o automáticamente
-# cuando cambian los scripts de seed o el Dockerfile de la base de datos.
+# Solo se lanza manualmente (workflow_dispatch) con una versión SemVer explícita:
+#   MAJOR: cambios incompatibles (contrato de datos/volumen, migración mayor).
+#   MINOR: cambios en datos/seed (db/postgresql/**) o de versión de PostgreSQL.
+#   PATCH: reconstrucción de seguridad con los mismos datos y versión de PostgreSQL.
+# Reglas completas: AGENTS.md (Release Flow) y docs/docker/DOCKER_IMAGES_GUIDE.md.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión a publicar (p. ej. 1.2)'
+        description: 'Versión SemVer a publicar (X.Y.Z): MINOR = datos/seed o versión PostgreSQL; PATCH = reconstrucción de seguridad con mismos datos y PostgreSQL; MAJOR = cambio incompatible'
         required: true
-        default: '1.3'
         type: string
-  push:
-    branches: [ "main" ]
-    paths:
-      - 'Dockerfile-db-postgresql'
-      - 'db/postgresql/**'
-      - '.github/workflows/db-image.yml'
 
 concurrency:
   group: db-image
@@ -44,15 +40,13 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "$INPUT_VERSION" ]; then
-            VERSION="$INPUT_VERSION"
-          else
-            # Cada cambio de seed publica una versión nueva; se puede sobrescribir
-            # con workflow_dispatch.
-            VERSION="1.3"
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ]; then
+            echo "::error::Falta la versión a publicar (formato SemVer X.Y.Z)"
+            exit 1
           fi
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+$'; then
-            echo "::error::Versión inválida: '$VERSION' (formato esperado X.Y)"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Versión inválida: '$VERSION' (formato esperado X.Y.Z)"
             exit 1
           fi
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
@@ -62,6 +56,15 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
+
+      - name: Rechazar etiqueta ya publicada
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if docker manifest inspect "isidromerayo/postgres-tfg:${VERSION}" >/dev/null 2>&1; then
+            echo "::error::La etiqueta postgres-tfg:${VERSION} ya existe en Docker Hub; los tags son inmutables, publica una versión nueva."
+            exit 1
+          fi
 
       - name: Build image for SCA scan
         env:

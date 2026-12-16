@@ -101,6 +101,28 @@ gh workflow run "Release" --repo isidromerayo/TFG_UNIR-backend \
   -f release_version=0.8.0 -f next_version=0.8.1
 ```
 
+### Reglas de versionado de imágenes (obligatorias)
+
+- **Tags inmutables**: nunca se reutiliza ni sobrescribe un tag ya publicado en Docker Hub.
+  Cada publicación (`spring-backend-tfg` o `postgres-tfg`) crea una etiqueta nueva y actualiza
+  `latest` a la última publicada.
+- **`spring-backend-tfg`**: usa la versión SemVer `X.Y.Z` del `pom.xml` / release Maven y se
+  publica con el workflow `Release`.
+- **`postgres-tfg`**: usa SemVer estricto `MAJOR.MINOR.PATCH`:
+  - **MAJOR**: cambios incompatibles (contrato de datos/volumen, migración mayor).
+  - **MINOR**: cambios en los datos/seed (`db/postgresql/**`) o en la versión de PostgreSQL
+    (p. ej. 17 → 18); también cambios relevantes de configuración/estructura de la imagen.
+  - **PATCH**: reconstrucción de seguridad con los **mismos datos** y la **misma versión de
+    PostgreSQL** (nuevo digest base, parches Debian/`apt-get upgrade`, CVE).
+  - Ejemplos: `1.4 → 1.4.1` (parche de seguridad), `1.4.1 → 1.5.0` (nuevo seed o cambio de
+    versión PostgreSQL), `1.5.0 → 2.0.0` (cambio incompatible).
+  - Se publica **solo** con `workflow_dispatch` de `Publish DB Image` y una versión explícita
+    `X.Y.Z` (sin valor por defecto); el workflow valida el formato y rechaza tags existentes.
+    El script local `./scripts/publish-db-image.sh <version>` exige igualmente la versión `X.Y.Z`.
+  - Nota histórica: `postgres-tfg:1.5` se publicó el 16/12/2026 antes de adoptar este criterio;
+    su contenido equivale a `1.4.1` y se conserva solo como etiqueta heredada. Las versiones
+    `1.0`–`1.4` usaban el esquema legado `X.Y`.
+
 ### Manual (fallback)
 
 ```bash
@@ -117,7 +139,7 @@ git checkout vX.Y.Z && ./mvnw clean package -Dmaven.test.skip=true
 ./scripts/publish-images.sh --dry-run
 
 # 5. (Opcional) Publicar BD si hay cambios estructurales
-POSTGRES_PASSWORD=<password> ./scripts/publish-db-image.sh 1.5
+POSTGRES_PASSWORD=<password> ./scripts/publish-db-image.sh 1.4.1
 
 # 6. Volver a main y subir tags
 git checkout main && git push origin main --tags
@@ -224,8 +246,9 @@ de `eclipse-temurin:21-jre` y **CVE-2026-150246** (HIGH, fix `shadow` 1:4.17.5) 
 `login.defs` de `postgres-tfg`. Se actualizan los digests base fijados en ambos Dockerfiles
 (`eclipse-temurin:21-jre@sha256:29a28010…`, `postgres:17@sha256:2c8b5bd9…`); en el backend se elimina
 además `/usr/bin/pebble` (binario de Canonical no gestionado por dpkg y no usado en el contenedor,
-aún compilado con Go 1.27.3 en la base). Publicadas el 16/12/2026 las imágenes `spring-backend-tfg:0.7.10` y `postgres-tfg:1.5`,
-que además incorporan el fix jaxb-ri 4.0.10 de #228.
+aún compilado con Go 1.27.3 en la base). Publicadas el 16/12/2026 las imágenes
+`spring-backend-tfg:0.7.10` y `postgres-tfg:1.4.1` (etiqueta heredada `1.5`), que además
+incorporan el fix jaxb-ri 4.0.10 de #228.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule

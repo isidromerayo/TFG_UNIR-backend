@@ -22,9 +22,9 @@
 
 ---
 
-## [1.5] - PostgreSQL - 2026-12-16
+## [1.4.1] - PostgreSQL - 2026-12-16
 
-### 🚀 Publicación (workflow `Publish DB Image`)
+### 🚀 Publicación (workflow `Publish DB Image`, `workflow_dispatch`)
 
 #### Security
 - Digest base de `postgres:17` actualizado a `sha256:2c8b5bd9…`
@@ -32,7 +32,13 @@
   capa `apt-get upgrade` del `Dockerfile-db-postgresql`
 
 #### Notes
-- `docker-compose.yml`, `scripts/podman-pod.sh` y `DOCKER_IMAGES_GUIDE.md` actualizados a `1.5`
+- Primer tag `postgres-tfg` con SemVer estricto `X.Y.Z`: mismos datos y PostgreSQL 17 que `1.4`,
+  solo reconstrucción de seguridad → incremento **PATCH** (`1.4.1`).
+- Reglas de versionado y publicación obligatorias documentadas en `AGENTS.md`,
+  `docs/docker/DOCKER_IMAGES_GUIDE.md` y `docs/docker/DOCKER_WORKFLOW.md`.
+- `docker-compose.yml`, `scripts/podman-pod.sh` y `DOCKER_IMAGES_GUIDE.md` actualizados a `1.4.1`.
+- Etiqueta heredada: `1.5` (publicada antes de adoptar `X.Y.Z`) tiene el mismo contenido que
+  `1.4.1` y no debe usarse en nuevas configuraciones.
 
 ---
 
