@@ -4,6 +4,38 @@
 > y republicaciones de la BD (`1.2`, `1.3`) cuya documentación detallada vive en las
 > GitHub Releases del repositorio y en `AGENTS.md` (Known Vulnerabilities).
 
+## [0.7.10] - Backend - 2026-12-16
+
+### 🚀 Publicación (workflow `release.yml`)
+
+#### Security
+- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): CVE-2026-92877 (XXE) y
+  CVE-2026-148633 (FastInfoset), integrado en `main` desde #228 y primera imagen publicada con el fix
+- Eliminado `/usr/bin/pebble` de la base Ubuntu 26.04 (binario de Canonical no usado en el
+  contenedor y aún compilado con Go 1.27.3): GO-2026-7037/7038/7051/7052 (HIGH, fix Go 1.27.5)
+- Digest base de `eclipse-temurin:21-jre` actualizado a `sha256:29a28010…`
+- Capa `apt-get upgrade` en el `Dockerfile` con los parches Ubuntu vigentes
+
+#### Notes
+- Publicada desde `main` tras el fix #232; verificado con Grype sobre la imagen local antes del release
+- Incluye los bumps de Maven wrapper 3.10.3 (#230) y git-commit-id-maven-plugin 10.1.0 (#231)
+
+---
+
+## [1.5] - PostgreSQL - 2026-12-16
+
+### 🚀 Publicación (workflow `Publish DB Image`)
+
+#### Security
+- Digest base de `postgres:17` actualizado a `sha256:2c8b5bd9…`
+- **shadow 1:4.17.5-0+deb13u1** (`login.defs` y `passwd`): CVE-2026-150246 (HIGH), aplicado en la
+  capa `apt-get upgrade` del `Dockerfile-db-postgresql`
+
+#### Notes
+- `docker-compose.yml`, `scripts/podman-pod.sh` y `DOCKER_IMAGES_GUIDE.md` actualizados a `1.5`
+
+---
+
 ## [0.7.9] - Backend - 2026-12-10
 
 ### 🚀 Publicación (workflow `release.yml`)

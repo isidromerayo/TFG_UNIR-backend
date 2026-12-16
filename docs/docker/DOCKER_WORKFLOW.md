@@ -24,7 +24,7 @@ java -jar target/backend.jar
 ./mvnw clean package -Dmaven.test.skip=true
 
 # 2. Construir la imagen con la nueva versión
-VERSION="0.7.9"  # Actualizar según corresponda
+VERSION="0.7.10"  # Actualizar según corresponda
 podman build --build-arg VERSION=${VERSION} -t isidromerayo/spring-backend-tfg:${VERSION} .
 
 # 3. Crear tag latest (opcional, solo para versiones estables)
@@ -38,7 +38,7 @@ podman tag isidromerayo/spring-backend-tfg:${VERSION} isidromerayo/spring-backen
 ./mvnw clean package -Dmaven.test.skip=true
 
 # 2. Construir la imagen
-VERSION="0.7.9"
+VERSION="0.7.10"
 docker build --build-arg VERSION=${VERSION} -t isidromerayo/spring-backend-tfg:${VERSION} .
 
 # 3. Crear tag latest
@@ -78,7 +78,7 @@ curl -I -X OPTIONS http://localhost:8080/api/cursos \
 
 ```bash
 # 1. Actualizar docker-compose.yml con la nueva versión
-# Cambiar a la última release, p. ej.: image: "isidromerayo/spring-backend-tfg:0.7.9"
+# Cambiar a la última release, p. ej.: image: "isidromerayo/spring-backend-tfg:0.7.10"
 
 # 2. Levantar servicios
 docker compose up -d
@@ -113,7 +113,7 @@ podman login docker.io
 # Password: [Personal Access Token]
 
 # 2. Push de la versión específica
-VERSION="0.7.9"
+VERSION="0.7.10"
 podman push isidromerayo/spring-backend-tfg:${VERSION}
 
 # 3. Push del tag latest (solo para versiones estables)
@@ -132,7 +132,7 @@ docker login
 # Password: [Personal Access Token]
 
 # 2. Push de la versión específica
-VERSION="0.7.9"
+VERSION="0.7.10"
 docker push isidromerayo/spring-backend-tfg:${VERSION}
 
 # 3. Push del tag latest

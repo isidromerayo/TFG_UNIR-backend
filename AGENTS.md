@@ -1,7 +1,7 @@
 # AGENTS.md - TFG UNIR Backend
 
 ## Stack
-- Java 21 + Spring Boot 4.1.3 + Maven 3.10.1 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
+- Java 21 + Spring Boot 4.1.3 + Maven 3.10.3 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
 - Spring Framework 7.0.11, Spring Security 7.1.3 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
 - **Tomcat 11.0.30 por override** (`<tomcat.version>`): Boot 4.1.3 mantiene 11.0.27, afectado por CVE-2026-116561 / CVE-2026-118028 (CRITICAL) y 6 HIGH corregidos en 11.0.29 (detectado por Grype sobre el JAR, no por OSV/Trivy); 11.0.30 añade el fix de CVE-2026-133325
 - **pgjdbc 42.7.15 por override** (`<postgresql.version>`): Boot 4.1.3 mantiene 42.7.14, afectado por CVE-2026-134841/134842 (escape-parser JDBC → SQLi con `preferQueryMode=simple`, no explotable aquí); fix 42.7.15 publicado el 23-11 (detección: Aikido)
@@ -117,7 +117,7 @@ git checkout vX.Y.Z && ./mvnw clean package -Dmaven.test.skip=true
 ./scripts/publish-images.sh --dry-run
 
 # 5. (Opcional) Publicar BD si hay cambios estructurales
-POSTGRES_PASSWORD=<password> ./scripts/publish-db-image.sh 1.4
+POSTGRES_PASSWORD=<password> ./scripts/publish-db-image.sh 1.5
 
 # 6. Volver a main y subir tags
 git checkout main && git push origin main --tags
@@ -224,7 +224,7 @@ de `eclipse-temurin:21-jre` y **CVE-2026-150246** (HIGH, fix `shadow` 1:4.17.5) 
 `login.defs` de `postgres-tfg`. Se actualizan los digests base fijados en ambos Dockerfiles
 (`eclipse-temurin:21-jre@sha256:29a28010…`, `postgres:17@sha256:2c8b5bd9…`); en el backend se elimina
 además `/usr/bin/pebble` (binario de Canonical no gestionado por dpkg y no usado en el contenedor,
-aún compilado con Go 1.27.3 en la base). Se republican las imágenes (release backend 0.7.10 y DB 1.5),
+aún compilado con Go 1.27.3 en la base). Publicadas el 16/12/2026 las imágenes `spring-backend-tfg:0.7.10` y `postgres-tfg:1.5`,
 que además incorporan el fix jaxb-ri 4.0.10 de #228.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
@@ -283,7 +283,7 @@ Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `ja
 Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `codely-doc-create`, `codely-plan-create-gitlab`, `codely-plan_phase-implement-gitlab`, `find-skills`
 
 ---
-**Updated:** 2026-12-15
+**Updated:** 2026-12-16
 
 ## SCA (SBOM unificado: Syft + Grype + OSV + Trivy)
 
