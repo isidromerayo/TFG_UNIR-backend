@@ -543,7 +543,7 @@ cd backend
 
 # Construir imagen (la contraseña NO se embebe: se pasa en runtime)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.4 .
+    -t isidromerayo/postgres-tfg:1.5 .
 ```
 
 ##### Publicar imágenes en Docker Hub
@@ -553,7 +553,7 @@ docker build -f Dockerfile-db-postgresql \
 ./scripts/publish-images.sh
 
 # PostgreSQL (requiere POSTGRES_PASSWORD)
-./scripts/publish-db-image.sh 1.1
+./scripts/publish-db-image.sh 1.5
 ```
 
 Ver guía completa: [docs/docker/DOCKER_IMAGES_GUIDE.md](docs/docker/DOCKER_IMAGES_GUIDE.md)
@@ -664,7 +664,7 @@ Para detener las instancias de los contenedores `docker compose stop`.
 ./scripts/publish-images.sh
 
 # Publicar PostgreSQL (requiere variable de entorno)
-./scripts/publish-db-image.sh 1.1
+./scripts/publish-db-image.sh 1.5
 ```
 
 ##### Flujo completo de release
