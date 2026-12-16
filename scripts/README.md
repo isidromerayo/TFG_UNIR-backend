@@ -49,16 +49,18 @@ Script para construir y publicar la imagen del backend en Docker Hub. Solo publi
 #### `publish-db-image.sh`
 Script para construir y publicar la imagen de PostgreSQL en Docker Hub.
 
-**Uso:**
+**Uso:** la versión es obligatoria y sigue SemVer estricto `X.Y.Z` (no hay valor por defecto):
+`MAJOR` = cambio incompatible; `MINOR` = datos/seed (`db/postgresql/**`) o versión de PostgreSQL;
+`PATCH` = reconstrucción de seguridad con los mismos datos y versión de PostgreSQL. Los tags son
+inmutables (no se reutiliza/sobrescribe una etiqueta publicada). Reglas completas en `AGENTS.md`
+(Release Flow) y `docs/docker/DOCKER_IMAGES_GUIDE.md`.
+
 ```bash
-# Publicar con versión por defecto (1.0)
-./scripts/publish-db-image.sh
+# Versión específica (obligatoria, SemVer X.Y.Z)
+./scripts/publish-db-image.sh 1.4.1
 
-# Versión específica
-./scripts/publish-db-image.sh 1.5
-
-# Solo mostrar qué haría
-./scripts/publish-db-image.sh --dry-run
+# Solo mostrar qué haría (también requiere versión)
+./scripts/publish-db-image.sh 1.4.1 --dry-run
 ```
 
 **Variables de entorno opcionales:**
@@ -170,7 +172,8 @@ scripts/
 
 ```bash
 # La imagen no embebe POSTGRES_PASSWORD (se pasa en runtime)
-./scripts/publish-db-image.sh 1.0
+# La versión SemVer X.Y.Z es obligatoria (ver reglas en AGENTS.md)
+./scripts/publish-db-image.sh 1.4.1
 ```
 
 ### Probar login

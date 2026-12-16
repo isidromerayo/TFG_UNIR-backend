@@ -1,12 +1,17 @@
 #!/bin/bash
 
 # Script para construir y publicar la imagen de PostgreSQL en Docker Hub
-# Uso: ./publish-db-image.sh [<version>] [--dry-run] [--skip-login]
+# Uso: ./publish-db-image.sh <version> [--dry-run] [--skip-login]
+#
+# La versión es obligatoria y sigue SemVer X.Y.Z (no hay valor por defecto):
+#   MAJOR: cambios incompatibles (contrato de datos/volumen, migración mayor).
+#   MINOR: cambios en datos/seed (db/postgresql/**) o de versión de PostgreSQL.
+#   PATCH: reconstrucción de seguridad con los mismos datos y versión de PostgreSQL.
+# Reglas completas: AGENTS.md (Release Flow) y docs/docker/DOCKER_IMAGES_GUIDE.md.
 #
 # Ejemplos:
-#   ./publish-db-image.sh              # usa versión por defecto (1.1)
-#   ./publish-db-image.sh 1.1          # versión específica
-#   ./publish-db-image.sh --dry-run    # solo mostrar qué haría
+#   ./publish-db-image.sh 1.4.1        # versión SemVer obligatoria
+#   ./publish-db-image.sh --dry-run    # solo mostrar qué haría (requiere versión)
 #
 # NOTA: POSTGRES_PASSWORD NO se embebe en la imagen (evita exposición en
 # docker history). Se pasa en runtime via docker-compose.yml o podman-pod.sh.
@@ -20,7 +25,7 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 DOCKER_USER="isidromerayo"
-DB_VERSION="1.4"
+DB_VERSION=""
 DRY_RUN=false
 SKIP_LOGIN=false
 
@@ -45,7 +50,7 @@ for arg in "$@"; do
       ;;
     --*)
       print_error "Argumento desconocido: $arg"
-      echo "Uso: $0 [<version>] [--dry-run] [--skip-login]"
+      echo "Uso: $0 <version> [--dry-run] [--skip-login]"
       exit 1
       ;;
     *)
@@ -53,6 +58,16 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+if [ -z "$DB_VERSION" ]; then
+    print_error "La versión es obligatoria (formato SemVer X.Y.Z, p. ej. 1.4.1)"
+    echo "Uso: $0 <version> [--dry-run] [--skip-login]"
+    exit 1
+fi
+if ! echo "$DB_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    print_error "Versión inválida: '${DB_VERSION}' (formato esperado X.Y.Z)"
+    exit 1
+fi
 
 # Los valores de DB y USER no son secretos: se pueden leer del entorno
 # o usar los valores por defecto del Dockerfile.

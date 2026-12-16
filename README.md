@@ -543,7 +543,7 @@ cd backend
 
 # Construir imagen (la contraseña NO se embebe: se pasa en runtime)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.5 .
+    -t isidromerayo/postgres-tfg:1.4.1 .
 ```
 
 ##### Publicar imágenes en Docker Hub
@@ -553,7 +553,7 @@ docker build -f Dockerfile-db-postgresql \
 ./scripts/publish-images.sh
 
 # PostgreSQL (requiere POSTGRES_PASSWORD)
-./scripts/publish-db-image.sh 1.5
+./scripts/publish-db-image.sh 1.4.1
 ```
 
 Ver guía completa: [docs/docker/DOCKER_IMAGES_GUIDE.md](docs/docker/DOCKER_IMAGES_GUIDE.md)
@@ -664,7 +664,7 @@ Para detener las instancias de los contenedores `docker compose stop`.
 ./scripts/publish-images.sh
 
 # Publicar PostgreSQL (requiere variable de entorno)
-./scripts/publish-db-image.sh 1.5
+./scripts/publish-db-image.sh 1.4.1
 ```
 
 ##### Flujo completo de release
@@ -688,6 +688,32 @@ Seguimos [Semantic Versioning](https://semver.org/):
 # O especificar manualmente
 ./scripts/publish-images.sh --version 1.0.0
 ```
+
+##### Versionado de la imagen PostgreSQL (`postgres-tfg`)
+
+`postgres-tfg` usa SemVer estricto `MAJOR.MINOR.PATCH`:
+
+- **MAJOR**: cambios incompatibles (contrato de datos/volumen, migración mayor).
+- **MINOR**: cambios en los datos/seed (`db/postgresql/**`) o en la versión de PostgreSQL, o
+  cambios relevantes de estructura/configuración de la imagen.
+- **PATCH**: reconstrucción de seguridad con los mismos datos y la misma versión de PostgreSQL
+  (nuevo digest base, parches Debian/`apt-get upgrade`, CVE).
+
+Reglas:
+
+- Los tags son **inmutables**; nunca se reutiliza ni sobrescribe una etiqueta publicada. Cada
+  publicación crea un tag nuevo y `latest` apunta a la última.
+- Se publica solo con `workflow_dispatch` de `Publish DB Image` indicando una versión `X.Y.Z`
+  explícita (sin valor por defecto ni disparo automático en push); el workflow rechaza formatos
+  inválidos y tags existentes.
+- El script local exige la versión explícita:
+  ```bash
+  ./scripts/publish-db-image.sh 1.4.1
+  ```
+- Ejemplos: `1.4 → 1.4.1` (parche de seguridad), `1.4.1 → 1.5.0` (nuevo seed o cambio de versión
+  PostgreSQL), `1.5.0 → 2.0.0` (cambio incompatible).
+- Nota histórica: `1.5` (16/12/2026) es una etiqueta heredada del esquema anterior `X.Y`,
+  equivalente a `1.4.1`; `1.0`–`1.4` también usaban el esquema legado.
 
 ##### Troubleshooting
 

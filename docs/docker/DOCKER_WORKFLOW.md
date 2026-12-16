@@ -174,6 +174,27 @@ Seguimos [Semantic Versioning](https://semver.org/):
 0.3.0 -> 1.0.0
 ```
 
+### Reglas de versionado de `postgres-tfg`
+
+La imagen de PostgreSQL sigue SemVer estricto `MAJOR.MINOR.PATCH`:
+
+- **MAJOR**: cambios incompatibles (contrato de datos/volumen, migración mayor).
+- **MINOR**: cambios en los datos/seed (`db/postgresql/**`) o en la versión de PostgreSQL
+  (p. ej. 17 → 18), o cambios relevantes de estructura/configuración de la imagen.
+- **PATCH**: reconstrucción de seguridad con los mismos datos y la misma versión de PostgreSQL
+  (nuevo digest base, parches Debian/`apt-get upgrade`, CVE).
+
+Reglas operativas:
+
+- Los tags son **inmutables**: nunca se reutiliza ni sobrescribe una etiqueta ya publicada;
+  cada publicación crea un tag nuevo y `latest` apunta a la última.
+- La publicación se hace solo con `workflow_dispatch` del workflow `Publish DB Image` indicando
+  `version` en formato `X.Y.Z` (sin valor por defecto ni disparo automático en push). El workflow
+  rechaza formatos inválidos y etiquetas ya existentes.
+- El script local `./scripts/publish-db-image.sh <version>` exige la versión `X.Y.Z`.
+- Nota histórica: `postgres-tfg:1.5` (16/12/2026) es una etiqueta heredada del esquema `X.Y`
+  equivalente a `1.4.1`; `1.0`–`1.4` también usaban el esquema legado.
+
 ## 📝 Checklist Antes de Publicar
 
 - [ ] Código compilado sin errores: `./mvnw clean package`
