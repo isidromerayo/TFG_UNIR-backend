@@ -149,6 +149,12 @@ podman tag localhost/isidromerayo/spring-backend-tfg:0.7.9 localhost/isidromeray
 > `eclipse-temurin:21-jre` (digest fijado) para incluir los parches de seguridad de Ubuntu
 > pendientes de reconstrucción upstream (p. ej. CVE-2026-136270 en `libc6`). Sin ella, el gate
 > SCA (`only-fixed`) del workflow Release falla en cuanto Ubuntu publica el parche.
+>
+> **Actualización 16/12/2026**: se actualizaron los digests base de ambos Dockerfiles
+> (`eclipse-temurin:21-jre` y `postgres:17`) y el `Dockerfile` del backend elimina `/usr/bin/pebble`
+> (binario no usado de la base Ubuntu 26.04, compilado con Go 1.27.3: GO-2026-7037/7038/7051/7052),
+> corrigiendo los hallazgos HIGH del cron SCA sobre las imágenes publicadas. Requiere republicar las
+> imágenes (release backend 0.7.10 y `postgres-tfg` 1.5).
 
 #### 4. Verificar Imágenes Construidas
 

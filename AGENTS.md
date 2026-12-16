@@ -218,6 +218,14 @@ imagen base `eclipse-temurin:21-jre` (digest fijado, aún sin reconstruir por up
 en #220 (postgres): capa `apt-get update && apt-get upgrade -y` en el `Dockerfile` que aplica los
 parches de Ubuntu en cada build sin fijar versiones. Verificado local: `libc6 2.43-2ubuntu2.8`, 0
 HIGH/CRITICAL con fix en la imagen reconstruida.
+Revisión del 16/12/2026: el cron SCA de imágenes publicadas falló sobre `latest` (publicadas el
+10/12) por **GO-2026-7037/7038/7051/7052** (HIGH, fix Go 1.27.5) en `/usr/bin/pebble` (go1.27.3)
+de `eclipse-temurin:21-jre` y **CVE-2026-150246** (HIGH, fix `shadow` 1:4.17.5) en `passwd`/
+`login.defs` de `postgres-tfg`. Se actualizan los digests base fijados en ambos Dockerfiles
+(`eclipse-temurin:21-jre@sha256:29a28010…`, `postgres:17@sha256:2c8b5bd9…`); en el backend se elimina
+además `/usr/bin/pebble` (binario de Canonical no gestionado por dpkg y no usado en el contenedor,
+aún compilado con Go 1.27.3 en la base). Se republican las imágenes (release backend 0.7.10 y DB 1.5),
+que además incorporan el fix jaxb-ri 4.0.10 de #228.
 OWASP scan ejecutado con `NVD_API_KEY` (secret configurado en GitHub, verificado en CI — PR #147).
 Run OWASP scan periodically: `NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check`
 (El workflow `owasp-dependency-check-maven.yml` ahora corre el escaneo NVD completo solo en schedule
