@@ -104,16 +104,18 @@ Aplicabilidad: **no explotable aquí** (HikariCP/JPA usan el modo extendido por 
 concatenación de SQL con input de usuario), pero existía versión parcheada → la regla del repo es
 subir, no aceptar.
 
-### 2. jaxb-core 4.0.9, XXE (HIGH, aceptado sin fix upstream)
+### 2. jaxb-core 4.0.9, XXE (HIGH) — resuelto el 2026-12-15
 
 **CVE-2026-92877** (AIKIDO-2026-894615): los *factory methods* de JAXB confiaban solo en
-`FEATURE_SECURE_PROCESSING` contra XXE. **No hay release parcheada**: 4.0.9 es la última de la
-línea 4.0.x y el fix vive en `master` de eclipse-ee4j/jaxb-ri (eclipse-ee4j/jaxb-ri#2031). OSV
-tiene el advisory pero **sin mapeo Maven** (`affected[].package: null`) — y su `POST /v1/query`
-devolvió 400 durante toda la oleada — por lo que la expiración se registra en
-`accepted-advisories.md` con `source: grype` (comprobación de Maven Central contra `4.0.10`).
-Alcance: `jaxb-core` es transitivo *runtime* vía Hibernate; la app no parsea XML no confiable
-(entradas JSON por DTOs), sin superficie explotable.
+`FEATURE_SECURE_PROCESSING` contra XXE. En la fecha de este informe **no había release parcheada**:
+4.0.9 era la última de la línea 4.0.x y el fix vivía en `master` de eclipse-ee4j/jaxb-ri
+(eclipse-ee4j/jaxb-ri#2031); por eso se aceptó con `source: grype` en `accepted-advisories.md`.
+
+**Addendum 2026-12-15**: jaxb-ri publicó **4.0.10** el 2026-12-10 (Maven Central), con el fix de
+CVE-2026-92877 (backport de eclipse-ee4j/jaxb-ri#2013) y de **CVE-2026-148633** (FastInfoset, no
+usado aquí). El recheck `accepted-advisories` del SCA programado del 15-12 falló (comportamiento
+esperado) y se remedó con `<glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>` en `pom.xml`
+(propiedad gestionada por Boot 4.1.3, que fijaba 4.0.9), retirando la entrada del registro.
 
 ### 3. Falsos positivos de Aikido Secrets (sin cambio)
 
