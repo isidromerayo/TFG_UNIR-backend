@@ -1,4 +1,4 @@
-FROM docker.io/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+FROM docker.io/eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 
 # Parches de seguridad del sistema operativo (Ubuntu 26.04).
 #
@@ -14,6 +14,13 @@ FROM docker.io/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b
 RUN apt-get update \
  && apt-get upgrade -y \
  && rm -rf /var/lib/apt/lists/*
+
+# La base Ubuntu 26.04 incluye /usr/bin/pebble (gestor de servicios de Canonical,
+# no gestionado por dpkg) compilado con Go 1.27.3, expuesto a GO-2026-7037/7038/
+# 7051/7052 (HIGH, fix Go 1.27.5). No se usa en este contenedor (ENTRYPOINT
+# arranca la JVM directamente); se elimina para reducir superficie y superar el
+# gate SCA de Grype.
+RUN rm -f /usr/bin/pebble
 
 # Build arguments
 ARG VERSION=0.0.0
