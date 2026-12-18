@@ -1,12 +1,11 @@
 # AGENTS.md - TFG UNIR Backend
 
 ## Stack
-- Java 21 + Spring Boot 4.1.3 + Maven 3.10.3 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30
-- Spring Framework 7.0.11, Spring Security 7.1.3 y Jackson 3.1.8: gestionados por Boot 4.1.3, **sin overrides** (los parches provisionales de `jackson-databind` 3.1.8 y `spring-boot-security` 4.1.3 se retiraron: el BOM de 4.1.3 ya los trae)
-- **Tomcat 11.0.30 por override** (`<tomcat.version>`): Boot 4.1.3 mantiene 11.0.27, afectado por CVE-2026-116561 / CVE-2026-118028 (CRITICAL) y 6 HIGH corregidos en 11.0.29 (detectado por Grype sobre el JAR, no por OSV/Trivy); 11.0.30 añade el fix de CVE-2026-133325
-- **pgjdbc 42.7.15 por override** (`<postgresql.version>`): Boot 4.1.3 mantiene 42.7.14, afectado por CVE-2026-134841/134842 (escape-parser JDBC → SQLi con `preferQueryMode=simple`, no explotable aquí); fix 42.7.15 publicado el 23-11 (detección: Aikido)
-- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): Boot 4.1.3 mantiene 4.0.9, afectado por CVE-2026-92877 (XXE) y CVE-2026-148633 (FastInfoset, sin uso aquí); fix 4.0.10 publicado el 10-12 (detección: recheck `accepted-advisories` del SCA del 15-12)
-- Jackson 3 (`tools.jackson.*`) **3.1.8** (gestionado por Boot 4.1.3); Jackson 2 solo transitivo (jjwt)
+- Java 21 + Spring Boot 4.1.4 + Maven 3.10.3 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30; 4.1.3 → 4.1.4 el 2026-12-18 (avisos de Spring del 17-12)
+- Spring Framework 7.0.12, Spring Security 7.1.4, Jackson 3.1.9 y Hibernate 7.4.18: gestionados por Boot 4.1.4, **sin overrides**
+- **Tomcat 11.0.30 y pgjdbc 42.7.15 gestionados por el BOM de Boot 4.1.4** (los overrides `<tomcat.version>` y `<postgresql.version>` se retiraron al absorberlos el parent)
+- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): Boot 4.1.4 mantiene 4.0.9, afectado por CVE-2026-92877 (XXE) y CVE-2026-148633 (FastInfoset, sin uso aquí); fix 4.0.10 publicado el 10-12 (detección: recheck `accepted-advisories` del SCA del 15-12)
+- Jackson 3 (`tools.jackson.*`) **3.1.9** (gestionado por Boot 4.1.4); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.1 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
 - Gotcha: `springdoc.swagger-ui.version` en `src/main/resources/application.properties` debe coincidir con `<swagger-ui.version>` del pom.xml, o `/swagger-ui/*` devuelve 404 (lo detecta `OpenApiDocumentationIT`)
@@ -266,6 +265,19 @@ semanal + dispatch; el escaneo rápido en PRs lo hace `sca.yml` sobre el SBOM de
 > OSV/deps.dev para Maven**: los gates de OSV/Trivy siguieron en verde durante más de una semana.
 > Hay que revisar `spring.io/security` tras cada publicación mensual de Spring (ciclo mensual desde
 > 2026), no solo los informes de los escáneres.
+
+Revisión del 18/12/2026: Spring publicó el **17/12/2026** su ciclo mensual de avisos. Bump del
+parent a Boot **4.1.4** (18/12): Framework **7.0.12**, Security **7.1.4**, Jackson **3.1.9**,
+Hibernate **7.4.18** y Data **2026.0.4**; el BOM de 4.1.4 ya gestiona **Tomcat 11.0.30** y
+**pgjdbc 42.7.15**, por lo que se retiran ambos overrides de `pom.xml`. Se mantiene el override
+`<glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>`. Los avisos del lote de diciembre que
+tocan módulos ausentes del classpath (Spring LDAP, Integration, Cloud Commons/Gateway/Config,
+AI, Authorization Server) no aplican a este backend. Informe:
+`docs/security/informe-vulnerabilidades-2026-12-18.md`. El SCA programado del 18/12 falló sobre la
+imagen publicada `latest` (0.7.10) por paquetes **Ubuntu** (`login.defs`/`passwd` CVE-2026-150246
+High; `coreutils` CVE-2026-56391 Medium y CVE-2025-5278 Low), no por Spring: el escaneo del JAR
+(`grype-repository`) sigue con 0 hallazgos. La release 0.7.11 reconstruye la imagen con
+`apt-get upgrade -y` para incorporar los parches de Ubuntu y se verifica con el SCA de la imagen.
 
 ### Security workflows y comandos
 
