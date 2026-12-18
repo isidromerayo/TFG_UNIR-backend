@@ -52,6 +52,10 @@ Documentación relacionada con seguridad, autenticación y migración a BCrypt.
 
 ### Informes de vulnerabilidades
 
+- **[informe-vulnerabilidades-2026-12-18.md](informe-vulnerabilidades-2026-12-18.md)** - Revisión de los avisos de Spring del 17/12/2026
+  - Bump de Boot 4.1.3 → 4.1.4: Framework 7.0.12, Security 7.1.4, Jackson 3.1.9, Hibernate 7.4.18 y Data 2026.0.4
+  - Tomcat 11.0.30 y pgjdbc 42.7.15 pasan al BOM (se retiran overrides); jaxb 4.0.10 se mantiene
+  - 76 UT + 49 IT + SpotBugs en verde; SCA de imagen publicada falla por paquetes Ubuntu (se reconstruye en 0.7.11)
 - **[informe-vulnerabilidades-2026-11-30.md](informe-vulnerabilidades-2026-11-30.md)** - Última revisión de dependencias
   - Oleada Spring del 19/11/2026: ~90 advisories, 5 CRITICAL — **no ingeridos aún por OSV (Maven)/NVD**, los gates de CI quedaron en verde; detección por triaje manual contra spring.io
   - CVE-2026-59414/59273/59389/59410/59373/59313 triados y cubiertos con el bump a Boot **4.1.3** (Framework 7.0.11, Security 7.1.3, Jackson 3.1.8)
