@@ -18,7 +18,7 @@ Script para construir y publicar la imagen del backend en Docker Hub. Solo publi
 ./scripts/publish-images.sh --dry-run
 
 # Especificar versión manualmente
-./scripts/publish-images.sh --version 0.7.10
+./scripts/publish-images.sh --version 0.8.0
 
 # Omitir login en Docker Hub
 ./scripts/publish-images.sh --skip-login
