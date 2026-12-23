@@ -57,10 +57,10 @@ inmutables (no se reutiliza/sobrescribe una etiqueta publicada). Reglas completa
 
 ```bash
 # Versión específica (obligatoria, SemVer X.Y.Z)
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 
 # Solo mostrar qué haría (también requiere versión)
-./scripts/publish-db-image.sh 1.4.1 --dry-run
+./scripts/publish-db-image.sh 1.6.0 --dry-run
 ```
 
 **Variables de entorno opcionales:**
@@ -173,7 +173,7 @@ scripts/
 ```bash
 # La imagen no embebe POSTGRES_PASSWORD (se pasa en runtime)
 # La versión SemVer X.Y.Z es obligatoria (ver reglas en AGENTS.md)
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 ```
 
 ### Probar login

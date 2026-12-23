@@ -10,7 +10,7 @@
 # Reglas completas: AGENTS.md (Release Flow) y docs/docker/DOCKER_IMAGES_GUIDE.md.
 #
 # Ejemplos:
-#   ./publish-db-image.sh 1.4.1        # versión SemVer obligatoria
+#   ./publish-db-image.sh 1.6.0        # versión SemVer obligatoria
 #   ./publish-db-image.sh --dry-run    # solo mostrar qué haría (requiere versión)
 #
 # NOTA: POSTGRES_PASSWORD NO se embebe en la imagen (evita exposición en
@@ -60,7 +60,7 @@ for arg in "$@"; do
 done
 
 if [ -z "$DB_VERSION" ]; then
-    print_error "La versión es obligatoria (formato SemVer X.Y.Z, p. ej. 1.4.1)"
+    print_error "La versión es obligatoria (formato SemVer X.Y.Z, p. ej. 1.6.0)"
     echo "Uso: $0 <version> [--dry-run] [--skip-login]"
     exit 1
 fi
