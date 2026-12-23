@@ -290,6 +290,11 @@ Un pipeline SCA unificado sobre el SBOM del JAR, más OWASP para el escaneo prof
   `release` solo ejecuta el job `release-sbom`. Trivy conserva además, en modo informativo, el escaneo
   de secretos (`fs --scanners secret`) y de misconfiguraciones (`config`).
   Escanear el SBOM evita que las herramientas resuelvan dependencias contra Maven Central (429).
+- **`.github/workflows/codeql.yml`** ("CodeQL Advanced"): SAST con CodeQL de `java-kotlin`
+  (`build-mode: manual`, `./mvnw -B -DskipTests package` con JDK 21) y `actions`
+  (`build-mode: none`); `push`/`pull_request` a `main` + cron semanal `24 23 * * 3`; checks
+  `Analyze (java-kotlin)` y `Analyze (actions)`. Inventario, triaje y dismissals:
+  `docs/security/sast-codeql.md`.
 - **`.github/workflows/owasp-dependency-check-maven.yml`**: escaneo profundo con OWASP Dependency-Check
   (NVD). Solo `schedule` semanal (`0 3 * * 0`) + `workflow_dispatch`, para no bloquear PRs ni tardar
   en cada push.
@@ -327,6 +332,9 @@ Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `code
   `CRITICAL`/`HIGH` con parche bloquean en Grype y Trivy; OSV mantiene su gate duro. Cron diario
   (`0 2 * * *`) del repositorio y de las imágenes publicadas.
 - `./scripts/security-check.sh` replica el flujo en local (build + SBOM + los tres scanners).
-- Versiones en `.sca-tools.env`; imágenes base fijadas por digest y renovadas por Dependabot (`docker`).
+- Versiones en `.sca-tools.env` (Syft/Grype); `OSV_VERSION` (hoy `2.8.0`) y `TRIVY_VERSION` viven
+  en el `.security-tools.env` del monorepo y los workflows las reflejan; `scripts/sca-audit.sh`
+  falla ante deriva. Imágenes base fijadas por digest y renovadas por Dependabot (`docker`).
+- SAST con CodeQL sobre `java-kotlin` y `actions` (`docs/security/sast-codeql.md`).
 - Excepciones en `.grype.yaml`, siempre registradas en `docs/security/accepted-advisories.md`.
 - Detalle: `docs/security/sca-tooling.md`.
