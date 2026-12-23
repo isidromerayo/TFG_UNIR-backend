@@ -55,7 +55,7 @@ services:
   api_service:
     container_name: api_service
     hostname: api_service
-    image: "isidromerayo/spring-backend-tfg:0.7.10"
+    image: "isidromerayo/spring-backend-tfg:0.8.0"
     build: .
     ports:
       - "8080:8080"

@@ -8,7 +8,7 @@ POD_NAME="backend-pod"
 POSTGRES_DB_CONTAINER="postgres_db"
 API_SERVICE_CONTAINER="api_service"
 POSTGRES_DB_IMAGE="docker.io/isidromerayo/postgres-tfg:1.6.0"
-API_SERVICE_IMAGE="docker.io/isidromerayo/spring-backend-tfg:0.7.10"
+API_SERVICE_IMAGE="docker.io/isidromerayo/spring-backend-tfg:0.8.0"
 VOLUME_NAME="tfg_unir-backend_pg_data"
 
 # Cargar variables de entorno desde archivo .env

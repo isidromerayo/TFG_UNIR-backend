@@ -4,6 +4,22 @@
 > y republicaciones de la BD (`1.2`, `1.3`) cuya documentación detallada vive en las
 > GitHub Releases del repositorio y en `AGENTS.md` (Known Vulnerabilities).
 
+## [0.8.0] - Backend - 2026-12-23
+
+### 🚀 Publicación (workflow `Release`: `mvn release:prepare` + Docker + GitHub Release)
+
+#### Dependencies
+- **Spring Boot 4.1.4 → 4.2.1** (#237): Framework 7.1.1, Security 7.2.1 y Data 2026.1.1;
+  Tomcat 11.0.30 y pgjdbc 42.7.15 siguen gestionados por el BOM; jaxb-ri se mantiene en
+  override 4.0.10 (el parent aún gestiona 4.0.9, CVE-2026-92877)
+
+#### Other
+- CodeQL ampliado a java-kotlin + actions (#241); documentación del AGENTS al día (#242)
+- `Dockerfile-db-postgresql` en el repo a PostgreSQL 18 (#240; la imagen de BD se publica
+  por separado como `postgres-tfg:1.6.0`)
+
+---
+
 ## [1.6.0] - PostgreSQL - 2026-12-23
 
 ### 🚀 Publicación (workflow `Publish DB Image`, `workflow_dispatch`)
