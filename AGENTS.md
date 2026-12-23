@@ -1,11 +1,11 @@
 # AGENTS.md - TFG UNIR Backend
 
 ## Stack
-- Java 21 + Spring Boot 4.1.4 + Maven 3.10.3 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30; 4.1.3 → 4.1.4 el 2026-12-18 (avisos de Spring del 17-12)
-- Spring Framework 7.0.12, Spring Security 7.1.4, Jackson 3.1.9 y Hibernate 7.4.18: gestionados por Boot 4.1.4, **sin overrides**
-- **Tomcat 11.0.30 y pgjdbc 42.7.15 gestionados por el BOM de Boot 4.1.4** (los overrides `<tomcat.version>` y `<postgresql.version>` se retiraron al absorberlos el parent)
-- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): Boot 4.1.4 mantiene 4.0.9, afectado por CVE-2026-92877 (XXE) y CVE-2026-148633 (FastInfoset, sin uso aquí); fix 4.0.10 publicado el 10-12 (detección: recheck `accepted-advisories` del SCA del 15-12)
-- Jackson 3 (`tools.jackson.*`) **3.1.9** (gestionado por Boot 4.1.4); Jackson 2 solo transitivo (jjwt)
+- Java 21 + Spring Boot 4.2.1 + Maven 3.10.3 (`./mvnw`) — 4.0.8 → 4.1.1 el 2026-09-13; 4.1.1 → 4.1.2 el 2026-10-30; 4.1.2 → 4.1.3 el 2026-11-30; 4.1.3 → 4.1.4 el 2026-12-18 (avisos de Spring del 17-12); 4.1.4 → 4.2.1 el 2026-12-23 (#237)
+- Spring Framework 7.1.1, Spring Security 7.2.1, Jackson 3.1.9 y Hibernate 7.4.18: gestionados por Boot 4.2.1, **sin overrides**
+- **Tomcat 11.0.30 y pgjdbc 42.7.15 gestionados por el BOM de Boot** (los overrides `<tomcat.version>` y `<postgresql.version>` se retiraron al absorberlos el parent en 4.1.4; 4.2.1 los mantiene)
+- **jaxb-ri 4.0.10 por override** (`<glassfish-jaxb.version>`): **Boot 4.2.1 sigue gestionando 4.0.9**, afectado por CVE-2026-92877 (XXE) y CVE-2026-148633 (FastInfoset, sin uso aquí); fix 4.0.10 publicado el 10-12 (detección: recheck `accepted-advisories` del SCA del 15-12). El override se mantiene hasta que el parent suba a ≥ 4.0.10 — verificar con `dependency:tree` en cada bump del parent (ver regla 9)
+- Jackson 3 (`tools.jackson.*`) **3.1.9** (gestionado por Boot 4.2.1); Jackson 2 solo transitivo (jjwt)
 - Test slices modulares: `spring-boot-data-jpa-test`, `spring-boot-jdbc-test`, `spring-boot-resttestclient` + `spring-boot-restclient`
 - rest-assured 6.3.0 vía `rest-assured-bom` (Boot 4 ya no lo gestiona), springdoc-openapi 3.2.1 + swagger-ui 5.34.1 (override: DOMPurify 3.4.17)
 - Gotcha: `springdoc.swagger-ui.version` en `src/main/resources/application.properties` debe coincidir con `<swagger-ui.version>` del pom.xml, o `/swagger-ui/*` devuelve 404 (lo detecta `OpenApiDocumentationIT`)
@@ -62,6 +62,15 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
    marks as non-required** ("Some non-required checks are failing" is a NO-GO). Wait until every
    check is green (unit/integration tests, SpotBugs, Codacy, CodeQL, Sonar, security scans);
    the ruleset does not enforce them, the responsibility is on the person or agent merging.
+9. **Verify Maven resolution after touching a managed version or override** — any change to the
+   parent-managed `<*.version>` properties (añadir, cambiar o retirar un override) exige, **después**
+   del cambio y **antes** de commit/push: (a) confirmar la versión efectiva con
+   `./mvnw dependency:tree` (o `help:evaluate` con el override YA retirado del pom), y (b) el gate
+   de pre-commit (`./mvnw clean compile && ./mvnw test && ./mvnw compile spotbugs:check`). No
+   concluyas lo que gestiona el parent a partir de un `help:evaluate` ejecutado con el override
+   aún presente: devuelve el valor del propio override. Y no cuentes con la CI como red: Grype/OSV/
+   Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la PR #237. (Incidente 2026-12-23:
+   se pusheó la retirada del override sin verificar; lo detectó `dependency:tree` antes del merge.)
 
 ## Code Conventions
 - Constructor injection with `final` fields
@@ -278,6 +287,15 @@ imagen publicada `latest` (0.7.10) por paquetes **Ubuntu** (`login.defs`/`passwd
 High; `coreutils` CVE-2026-56391 Medium y CVE-2025-5278 Low), no por Spring: el escaneo del JAR
 (`grype-repository`) sigue con 0 hallazgos. La release 0.7.11 reconstruye la imagen con
 `apt-get upgrade -y` para incorporar los parches de Ubuntu y se verifica con el SCA de la imagen.
+
+Revisión del 23/12/2026: bump del parent a Boot **4.2.1** (#237): Framework **7.1.1**, Security
+**7.2.1** y Data **2026.1.1**; Tomcat 11.0.30 y pgjdbc 42.7.15 siguen gestionados por el BOM. Boot
+4.2.1 **sigue gestionando jaxb-ri 4.0.9**, por lo que el override `<glassfish-jaxb.version>` a
+4.0.10 se mantiene. Incidente de proceso registrado: un `help:evaluate` ejecutado con el override
+aún presente devolvió 4.0.10 (su propio valor) y llevó a retirar el override por error; el segundo
+`help:evaluate` (ya sin override) devolvió 4.0.9 pero pasó desapercibido, y los escáneres de la CI
+(Grype/OSV/Trivy/Snyk) **no detectaron** CVE-2026-92877 con 4.0.9. Lo detectó `dependency:tree`
+antes del merge; de ahí la regla 9 (verificación de resolución efectiva tras tocar overrides).
 
 ### Security workflows y comandos
 
