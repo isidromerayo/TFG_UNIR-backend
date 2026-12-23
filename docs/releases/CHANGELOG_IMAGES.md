@@ -4,6 +4,26 @@
 > y republicaciones de la BD (`1.2`, `1.3`) cuya documentación detallada vive en las
 > GitHub Releases del repositorio y en `AGENTS.md` (Known Vulnerabilities).
 
+## [1.6.0] - PostgreSQL - 2026-12-23
+
+### 🚀 Publicación (workflow `Publish DB Image`, `workflow_dispatch`)
+
+#### Database
+- **PostgreSQL 18.7**: bump de `postgres` 17 → 18 en `Dockerfile-db-postgresql` (#240),
+  digest base fijado a `sha256:5bf055c…`
+- Capa `apt-get update && apt-get upgrade -y` con los parches Debian vigentes
+
+#### Notes
+- Bump **MINOR** por cambio de versión mayor de PostgreSQL (reglas de versionado de
+  `postgres-tfg`); se elige `1.6.0` y no `1.5.0` para evitar ambigüedad con la etiqueta
+  heredada `1.5` (≡ `1.4.1`)
+- Verificado: Grype sobre la imagen en el propio workflow + arranque local con seeds
+  (8 tablas, 14 usuarios, 15 cursos)
+- Los volúmenes creados con la 17 requieren el procedimiento habitual de upgrade mayor
+  (`pg_dumpall` hacia un volumen nuevo, o recrear el volumen con seeds)
+
+---
+
 ## [0.7.10] - Backend - 2026-12-16
 
 ### 🚀 Publicación (workflow `release.yml`)

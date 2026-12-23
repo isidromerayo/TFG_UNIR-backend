@@ -24,7 +24,7 @@ git checkout vX.Y.Z && ./mvnw clean package -Dmaven.test.skip=true
 
 # 5. (Opcional) Publicar BD si hay cambios; versión SemVer X.Y.Z obligatoria
 # La contraseña no se embebe en la imagen; se pasa en runtime
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 
 # 6. Volver a main y subir tags
 git checkout main && git push origin main --tags
@@ -67,11 +67,11 @@ PostgreSQL), `1.5.0 → 2.0.0` (cambio incompatible).
 
 ```bash
 # Con Docker
-docker pull isidromerayo/postgres-tfg:1.4.1
+docker pull isidromerayo/postgres-tfg:1.6.0
 docker pull isidromerayo/spring-backend-tfg:0.7.10
 
 # Con Podman
-podman pull docker.io/isidromerayo/postgres-tfg:1.4.1
+podman pull docker.io/isidromerayo/postgres-tfg:1.6.0
 podman pull docker.io/isidromerayo/spring-backend-tfg:0.7.10
 ```
 
@@ -82,7 +82,7 @@ El archivo `docker-compose.yml` ya está configurado para usar estas imágenes:
 ```yaml
 services:
   postgres_db:
-    image: "isidromerayo/postgres-tfg:1.4.1"
+    image: "isidromerayo/postgres-tfg:1.6.0"
     # ...
 
   api_service:
@@ -143,15 +143,15 @@ La imagen no embebe `POSTGRES_PASSWORD` — se pasa en runtime vía `docker-comp
 **Con Docker:**
 ```bash
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.4.1 .
-docker tag isidromerayo/postgres-tfg:1.4.1 isidromerayo/postgres-tfg:latest
+    -t isidromerayo/postgres-tfg:1.6.0 .
+docker tag isidromerayo/postgres-tfg:1.6.0 isidromerayo/postgres-tfg:latest
 ```
 
 **Con Podman:**
 ```bash
 podman build -f Dockerfile-db-postgresql \
-    -t localhost/isidromerayo/postgres-tfg:1.4.1 .
-podman tag localhost/isidromerayo/postgres-tfg:1.4.1 localhost/isidromerayo/postgres-tfg:latest
+    -t localhost/isidromerayo/postgres-tfg:1.6.0 .
+podman tag localhost/isidromerayo/postgres-tfg:1.6.0 localhost/isidromerayo/postgres-tfg:latest
 ```
 
 #### 3. Construir Imagen del Backend
@@ -193,7 +193,7 @@ podman images | grep isidromerayo
 
 Deberías ver:
 ```
-isidromerayo/postgres-tfg          1.4.1      ...    ...    ...
+isidromerayo/postgres-tfg          1.6.0      ...    ...    ...
 isidromerayo/postgres-tfg          latest   ...    ...    ...
 isidromerayo/spring-backend-tfg   0.7.10   ...    ...    ...
 isidromerayo/spring-backend-tfg   latest   ...    ...    ...
@@ -253,7 +253,7 @@ El script:
 
 ```bash
 # La imagen no embebe POSTGRES_PASSWORD — se pasa en runtime
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 ```
 
 ### Publicación manual
@@ -268,8 +268,8 @@ docker push isidromerayo/spring-backend-tfg:latest
 
 # PostgreSQL (POSTGRES_PASSWORD se pasa en runtime, no en el build)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.4.1 .
-docker push isidromerayo/postgres-tfg:1.4.1
+    -t isidromerayo/postgres-tfg:1.6.0 .
+docker push isidromerayo/postgres-tfg:1.6.0
 docker push isidromerayo/postgres-tfg:latest
 ```
 
@@ -294,12 +294,13 @@ docker push isidromerayo/postgres-tfg:latest
 
 | Tag | Descripción |
 |-----|-------------|
-| `1.4.1` | PostgreSQL 17, última publicación (16/12/2026); digest base actualizado y `shadow` 1:4.17.5 (CVE-2026-150246, HIGH). Primer tag SemVer `X.Y.Z` de `postgres-tfg` |
+| `1.6.0` | PostgreSQL 18.7, publicación del 23/12/2026 (#240); digest base `postgres:18@sha256:5bf055c…`, capa `apt-get upgrade` de parches Debian |
+| `1.4.1` | PostgreSQL 17, publicación del 16/12/2026; digest base actualizado y `shadow` 1:4.17.5 (CVE-2026-150246, HIGH). Primer tag SemVer `X.Y.Z` de `postgres-tfg` |
 | `1.5` | Etiqueta histórica heredada del 16/12/2026 (esquema anterior `X.Y`); mismo contenido que `1.4.1`, no usar en nuevas configuraciones |
 | `1.4` | PostgreSQL 17 (10/12/2026) con la capa `apt-get upgrade` de parches Debian del `Dockerfile-db-postgresql` (#220) |
 | `1.2` – `1.3` | Republicaciones con la misma estructura; `1.3` (05/12/2026) ya incluye la capa de parcheo Debian |
 | `1.1` | PostgreSQL 17, sin `POSTGRES_PASSWORD` embebida (se pasa en runtime) |
-| `latest` | Referencia a la última versión (`1.4.1`) |
+| `latest` | Referencia a la última versión (`1.6.0`) |
 | `1.0` | ⚠️ Versión antigua con `POSTGRES_PASSWORD` embebida en el build |
 
 ### Backend
@@ -345,7 +346,7 @@ docker run --rm isidromerayo/spring-backend-tfg:0.7.10 | head -20
 ```bash
 # Construir localmente
 ./mvnw clean package -Dmaven.test.skip=true
-docker build -f Dockerfile-db-postgresql -t isidromerayo/postgres-tfg:1.4.1 .
+docker build -f Dockerfile-db-postgresql -t isidromerayo/postgres-tfg:1.6.0 .
 docker build --build-arg VERSION=0.7.10 -t isidromerayo/spring-backend-tfg:0.7.10 .
 ```
 

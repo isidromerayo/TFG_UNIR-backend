@@ -549,7 +549,7 @@ cd backend
 
 # Construir imagen (la contraseña NO se embebe: se pasa en runtime)
 docker build -f Dockerfile-db-postgresql \
-    -t isidromerayo/postgres-tfg:1.4.1 .
+    -t isidromerayo/postgres-tfg:1.6.0 .
 ```
 
 ##### Publicar imágenes en Docker Hub
@@ -559,7 +559,7 @@ docker build -f Dockerfile-db-postgresql \
 ./scripts/publish-images.sh
 
 # PostgreSQL (requiere POSTGRES_PASSWORD)
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 ```
 
 Ver guía completa: [docs/docker/DOCKER_IMAGES_GUIDE.md](docs/docker/DOCKER_IMAGES_GUIDE.md)
@@ -670,7 +670,7 @@ Para detener las instancias de los contenedores `docker compose stop`.
 ./scripts/publish-images.sh
 
 # Publicar PostgreSQL (requiere variable de entorno)
-./scripts/publish-db-image.sh 1.4.1
+./scripts/publish-db-image.sh 1.6.0
 ```
 
 ##### Flujo completo de release
@@ -714,7 +714,7 @@ Reglas:
   inválidos y tags existentes.
 - El script local exige la versión explícita:
   ```bash
-  ./scripts/publish-db-image.sh 1.4.1
+  ./scripts/publish-db-image.sh 1.6.0
   ```
 - Ejemplos: `1.4 → 1.4.1` (parche de seguridad), `1.4.1 → 1.5.0` (nuevo seed o cambio de versión
   PostgreSQL), `1.5.0 → 2.0.0` (cambio incompatible).
