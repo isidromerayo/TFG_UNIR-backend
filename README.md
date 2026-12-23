@@ -533,12 +533,11 @@ Para usar una instancia limpia de PostgreSQL:
 docker run --name postgres-tfg -e POSTGRES_PASSWORD="<tu-password>" -e POSTGRES_DB=tfg_unir -e POSTGRES_USER=user_tfg -p 5432:5432 -d postgres:18
 ```
 
-> **⚠️ Migración PostgreSQL 17 → 18** (`postgres-tfg` 1.6.0): el formato del *data directory*
-> cambia entre versiones mayores de PostgreSQL. Un volumen existente inicializado con la 17 **no
-> arranca** con la imagen 18 (`fatal: database files are incompatible with server`). Para conservar
-> datos, haz dump con `pg_dumpall` desde el contenedor con la 17 y restáuralo en un volumen nuevo
-> con la 18; en desarrollo, elimina el volumen y deja que la imagen vuelva a aplicar los seeds de
-> `/docker-entrypoint-initdb.d`.
+> **Nota**: al pasar de versión mayor de PostgreSQL cambia el formato del *data directory*
+> (igual que en cualquier upgrade mayor). Los volúmenes creados con la 17 se migran con el
+> procedimiento habitual — `pg_dumpall` desde un contenedor con la 17 y restore en un volumen
+> nuevo con la 18 — o, en desarrollo, se recrea el volumen y los seeds de
+> `/docker-entrypoint-initdb.d` vuelven a poblar la base.
 
 ##### Construir imagen personalizada de PostgreSQL
 
