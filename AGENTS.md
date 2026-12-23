@@ -68,8 +68,8 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
    efectiva con `./mvnw dependency:tree` (o `help:evaluate` con el override YA retirado del pom),
    y (b) el gate de pre-commit (`./mvnw clean compile && ./mvnw test && ./mvnw compile
    spotbugs:check`). No concluyas lo que gestiona el parent a partir de un `help:evaluate`
-   ejecutado con el override aún presente: devuelve el valor del propio override. Y no cuentes
-   con la CI como red: Grype/OSV/Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la
+   ejecutado con el override aún presente: devuelve el valor del propio override. Y no te fies
+   de que la CI lo detecte: Grype/OSV/Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la
    PR #237. (Incidente 2026-12-23: se pusheó la retirada del override sin verificar; lo detectó
    `dependency:tree` antes del merge.)
 10. **Genera cada commit con la skill `codely-git-conventional-commit`** — la skill está
@@ -78,8 +78,8 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
     `Co-Authored-By: <tool> - <model.name> <model.version> (<reasoning_effort>) <noreply@…>`
     que identifica la herramienta y el modelo que lo generó (p. ej.
     `Co-Authored-By: opencode - GLM-5.3 Flash (medium) <noreply@opencode.ai>`). En los merges
-    squash, el trailer viaja en el cuerpo de la PR para que sobreviva al mensaje final.
-    No hay red técnica que lo valide (no existe hook `commit-msg`): la responsabilidad es de
+    squash, el trailer va en el cuerpo de la PR para que no se pierda en el mensaje final.
+    Ninguna herramienta lo comprueba (no hay hook `commit-msg`): la responsabilidad es de
     quien commitea, igual que en la regla 8.
 ## Code Conventions
 - Constructor injection with `final` fields
@@ -183,7 +183,7 @@ When making changes, update the affected docs **before commit**:
 - [ ] `AGENTS.md` Stack section updated if dependencies changed
 - [ ] Stale-reference scan: `grep -rn "skipUTs\|maria_db\|app_db\|Spring Boot 3" README.md docs/ STRUCTURE.md` — sin resultados fuera de docs marcados como legacy/históricos
 - [ ] Tono homogéneo: las notas de docs y descripciones de PR usan tono neutro/informativo
-  (procedimiento, no alarma); el formato de advertencia se reserva para avisos críticos reales
+  (procedimiento, no alarma); el formato de advertencia queda solo para avisos críticos de verdad
 
 ### Documentation Audit (migraciones de Spring Boot)
 
