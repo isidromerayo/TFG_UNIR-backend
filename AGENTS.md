@@ -62,25 +62,25 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
    marks as non-required** ("Some non-required checks are failing" is a NO-GO). Wait until every
    check is green (unit/integration tests, SpotBugs, Codacy, CodeQL, Sonar, security scans);
    the ruleset does not enforce them, the responsibility is on the person or agent merging.
-9. **Verify Maven resolution after touching a managed version or override** — any change to the
-   parent-managed `<*.version>` properties (añadir, cambiar o retirar un override) exige, **después**
-   del cambio y **antes** de commit/push: (a) confirmar la versión efectiva con
-   `./mvnw dependency:tree` (o `help:evaluate` con el override YA retirado del pom), y (b) el gate
-   de pre-commit (`./mvnw clean compile && ./mvnw test && ./mvnw compile spotbugs:check`). No
-   concluyas lo que gestiona el parent a partir de un `help:evaluate` ejecutado con el override
-   aún presente: devuelve el valor del propio override. Y no cuentes con la CI como red: Grype/OSV/
-   Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la PR #237. (Incidente 2026-12-23:
-   se pusheó la retirada del override sin verificar; lo detectó `dependency:tree` antes del merge.)
-10. **Create every commit with the `codely-git-conventional-commit` skill** — la skill está
+9. **Verifica la resolución de Maven tras tocar una versión gestionada o un override** — cualquier
+   cambio en las propiedades `<*.version>` gestionadas por el parent (añadir, cambiar o retirar un
+   override) exige, **después** del cambio y **antes** de commit/push: (a) confirmar la versión
+   efectiva con `./mvnw dependency:tree` (o `help:evaluate` con el override YA retirado del pom),
+   y (b) el gate de pre-commit (`./mvnw clean compile && ./mvnw test && ./mvnw compile
+   spotbugs:check`). No concluyas lo que gestiona el parent a partir de un `help:evaluate`
+   ejecutado con el override aún presente: devuelve el valor del propio override. Y no cuentes
+   con la CI como red: Grype/OSV/Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la
+   PR #237. (Incidente 2026-12-23: se pusheó la retirada del override sin verificar; lo detectó
+   `dependency:tree` antes del merge.)
+10. **Genera cada commit con la skill `codely-git-conventional-commit`** — la skill está
     inventariada en la sección *Skills* y es la forma de generar commits: carga su instrucción
     **antes** de commitear y añade siempre el trailer
     `Co-Authored-By: <tool> - <model.name> <model.version> (<reasoning_effort>) <noreply@…>`
     que identifica la herramienta y el modelo que lo generó (p. ej.
-    `Co-Authored-By: opencode - GLM-5.3 Flash (medium) <noreply@opencode.ai>`). En squash
-    merges, el trailer viaja en el cuerpo de la PR para que sobreviva al mensaje final.
-    Sin red técnica que lo valide (no hay hook `commit-msg`): la responsabilidad es de quien
-    commitea, igual que en la regla 8.
-
+    `Co-Authored-By: opencode - GLM-5.3 Flash (medium) <noreply@opencode.ai>`). En los merges
+    squash, el trailer viaja en el cuerpo de la PR para que sobreviva al mensaje final.
+    No hay red técnica que lo valide (no existe hook `commit-msg`): la responsabilidad es de
+    quien commitea, igual que en la regla 8.
 ## Code Conventions
 - Constructor injection with `final` fields
 - `record` for immutable responses, `@Data` (Lombok) for mutable DTOs/entities
