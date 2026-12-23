@@ -8,6 +8,11 @@
 literales en los workflows); `scripts/security-check.sh` comprueba que las versiones locales
 coinciden y **falla** si no, porque el veredicto dejaría de ser comparable con CI.
 
+La versión de OSV Scanner se declara una sola vez en `OSV_VERSION` del `.security-tools.env` del
+monorepo (hoy `2.8.0`): los workflows de los cuatro repositorios fijan `osv-scanner-action` con
+`# v2.8.0` y las pistas locales de `scripts/security-check.sh` usan la misma versión.
+`scripts/sca-audit.sh` del monorepo falla ante cualquier deriva entre esos pines y `OSV_VERSION`.
+
 ## Imágenes base fijadas
 
 `Dockerfile` y `Dockerfile-db-postgresql` usan `FROM imagen:<versión>@sha256:<digest>`.
@@ -53,10 +58,19 @@ Frontera con el resto del SCA:
 | Dependencias empaquetadas en el JAR (inventario único) | Grype + OSV Scanner + Trivy (sobre el mismo SBOM) |
 | Dependencias `test`/`provided` (no entran en el JAR) | OWASP Dependency-Check (barrido semanal) |
 | Imágenes publicadas y procedencia | Syft + Grype |
+| Código propio (Java y workflows de GitHub Actions) | CodeQL (`java-kotlin` + `actions`), ver `sast-codeql.md` |
 
 Diferencia declarada: al escanear el SBOM del JAR, los tres gates cubren sólo dependencias *runtime*.
 Hasta 2026-12-05 OSV y Trivy analizaban `pom.xml` e incluían scopes `test`/`provided`; esa cobertura
 queda en el barrido semanal de OWASP y no en el gate de PR.
+
+## SAST (CodeQL)
+
+`.github/workflows/codeql.yml` analiza `java-kotlin` (`build-mode: manual`, JDK 21 +
+`./mvnw -B -DskipTests package`) y `actions` (`build-mode: none`), con `cron` semanal igual al de
+los frontends (`24 23 * * 3`). Resultados en *Code scanning* con categorías `/language:java-kotlin`
+y `/language:actions`; checks `Analyze (java-kotlin)` y `Analyze (actions)`. Inventario, triaje y
+dismissals: `docs/security/sast-codeql.md`.
 
 ## Vigilancia diaria
 
