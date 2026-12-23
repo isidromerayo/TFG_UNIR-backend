@@ -4,7 +4,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.4</version>
+		<version>4.2.1</version>
 		<relativePath />
 		<!-- lookup parent from repository -->
 	</parent>
@@ -33,12 +33,15 @@
 		<!-- Dependencies Versions -->
 		<!-- Boot 4.1.4 (18-12-2026) cubre los advisories de Spring del 17-12-2026:
 		     Framework 7.0.12, Security 7.1.4, Jackson 3.1.9, Hibernate 7.4.18 y
-		     Data 2026.0.4, y gestiona Tomcat 11.0.30 y pgjdbc 42.7.15 (ya no hacen
-		     falta overrides para ambos). -->
-		<!-- jaxb-ri 4.0.9 (gestionada por Boot 4.1.4, transitiva via Hibernate) afectada
-		     por CVE-2026-92877 (XXE, HIGH) y CVE-2026-148633 (FastInfoset, sin uso aqui).
-		     Fix publicado el 10-12-2026 en 4.0.10. Detectado por el recheck de advisories
-		     aceptados del SCA del 15-12-2026. -->
+		     Data 2026.0.4. Boot 4.2.1 (esta PR) arrastra Framework 7.1.1,
+		     Security 7.2.1 y Data 2026.1.1, y sigue gestionando Tomcat 11.0.30 y
+		     pgjdbc 42.7.15 (sin overrides). -->
+		<!-- jaxb-ri: Boot 4.2.1 TODAVIA gestiona 4.0.9 (transitiva via Hibernate),
+		     afectada por CVE-2026-92877 (XXE, HIGH) y CVE-2026-148633 (FastInfoset,
+		     sin uso aqui). Fix publicado el 10-12-2026 en 4.0.10: el override se
+		     mantiene hasta que el parent lo suba (revisar en cada bump de Boot).
+		     Detectado por el recheck de advisories aceptados del SCA del
+		     15-12-2026. -->
 		<glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>
 		<jjwt.version>0.13.0</jjwt.version>
 		<commons-lang3.version>3.20.0</commons-lang3.version>
