@@ -138,7 +138,7 @@ Esto genera `target/backend.jar` (~60MB)
 
 #### 2. Construir Imagen de PostgreSQL
 
-La imagen no embebe `POSTGRES_PASSWORD` — se pasa en runtime vía `docker-compose.yml` o `podman-pod.sh`.
+La imagen no embebe `POSTGRES_PASSWORD` — se pasa en runtime mediante `docker-compose.yml` o `podman-pod.sh`.
 
 **Con Docker:**
 ```bash
