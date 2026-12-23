@@ -530,8 +530,14 @@ deploy:
 Para usar una instancia limpia de PostgreSQL:
 
 ```bash
-docker run --name postgres-tfg -e POSTGRES_PASSWORD="<tu-password>" -e POSTGRES_DB=tfg_unir -e POSTGRES_USER=user_tfg -p 5432:5432 -d postgres:17
+docker run --name postgres-tfg -e POSTGRES_PASSWORD="<tu-password>" -e POSTGRES_DB=tfg_unir -e POSTGRES_USER=user_tfg -p 5432:5432 -d postgres:18
 ```
+
+> **Nota**: al pasar de versión mayor de PostgreSQL cambia el formato del *data directory*
+> (igual que en cualquier upgrade mayor). Los volúmenes creados con la 17 se migran con el
+> procedimiento habitual — `pg_dumpall` desde un contenedor con la 17 y restore en un volumen
+> nuevo con la 18 — o, en desarrollo, se recrea el volumen y los seeds de
+> `/docker-entrypoint-initdb.d` vuelven a poblar la base.
 
 ##### Construir imagen personalizada de PostgreSQL
 
@@ -786,8 +792,8 @@ Todos los comandos Docker funcionan con Podman reemplazando `docker` por `podman
 ##### Ejecutar PostgreSQL con Podman
 
 ```bash
-# Equivalente a: docker run --name postgres-tfg -p 5432:5432 -d postgres:17
-podman run --name postgres-tfg -p 5432:5432 -d postgres:17
+# Equivalente a: docker run --name postgres-tfg -p 5432:5432 -d postgres:18
+podman run --name postgres-tfg -p 5432:5432 -d postgres:18
 ```
 
 ##### Construir imagen del backend con Podman
@@ -854,7 +860,7 @@ podman run -d --pod backend-pod --name postgres_db \
   -e POSTGRES_PASSWORD="${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}" \
   -e POSTGRES_DB=tfg_unir \
   -e POSTGRES_USER=user_tfg \
-  postgres:17
+  postgres:18
 ```
 
 **3. Ejecutar el backend en el pod**
