@@ -71,6 +71,15 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
    aún presente: devuelve el valor del propio override. Y no cuentes con la CI como red: Grype/OSV/
    Trivy/Snyk no detectaron CVE-2026-92877 con jaxb 4.0.9 en la PR #237. (Incidente 2026-12-23:
    se pusheó la retirada del override sin verificar; lo detectó `dependency:tree` antes del merge.)
+10. **Create every commit with the `codely-git-conventional-commit` skill** — la skill está
+    inventariada en la sección *Skills* y es la forma de generar commits: carga su instrucción
+    **antes** de commitear y añade siempre el trailer
+    `Co-Authored-By: <tool> - <model.name> <model.version> (<reasoning_effort>) <noreply@…>`
+    que identifica la herramienta y el modelo que lo generó (p. ej.
+    `Co-Authored-By: opencode - GLM-5.3 Flash (medium) <noreply@opencode.ai>`). En squash
+    merges, el trailer viaja en el cuerpo de la PR para que sobreviva al mensaje final.
+    Sin red técnica que lo valide (no hay hook `commit-msg`): la responsabilidad es de quien
+    commitea, igual que en la regla 8.
 
 ## Code Conventions
 - Constructor injection with `final` fields
@@ -343,7 +352,7 @@ Repositorio: `springboot-tdd`, `springboot-security`, `springboot-patterns`, `ja
 Globales (`~/.agents/skills`): `codely-git-conventional_commit` (commits), `codely-doc-create`, `codely-plan-create-gitlab`, `codely-plan_phase-implement-gitlab`, `find-skills`
 
 ---
-**Updated:** 2026-12-16
+**Updated:** 2026-12-23
 
 ## SCA (SBOM unificado: Syft + Grype + OSV + Trivy)
 
