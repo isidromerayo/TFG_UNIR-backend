@@ -184,6 +184,8 @@ When making changes, update the affected docs **before commit**:
 - [ ] Stale-reference scan: `grep -rn "skipUTs\|maria_db\|app_db\|Spring Boot 3" README.md docs/ STRUCTURE.md` — sin resultados fuera de docs marcados como legacy/históricos
 - [ ] Tono homogéneo: las notas de docs y descripciones de PR usan tono neutro/informativo
   (procedimiento, no alarma); el formato de advertencia queda solo para avisos críticos de verdad
+- [ ] Castellano de España natural: sin calcos del inglés ni latinismos ('vía', 'red de
+  seguridad', 'sobrevivir a un merge'); idioma uniforme en todo el fichero
 
 ### Documentation Audit (migraciones de Spring Boot)
 
