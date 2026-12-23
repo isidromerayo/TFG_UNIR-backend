@@ -14,6 +14,8 @@ on:
     branches: [ "main" ]
   workflow_dispatch:  # Permite ejecución manual
 
+permissions: {}  # no usa GITHUB_TOKEN: el dispatch usa MONOREPO_DISPATCH_TOKEN
+
 jobs:
   notify-monorepo:
     name: Notify Monorepo to Update Submodules

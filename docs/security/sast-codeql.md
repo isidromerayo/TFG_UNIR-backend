@@ -44,7 +44,15 @@ gh api repos/isidromerayo/TFG_UNIR-backend/code-scanning/analyses?per_page=20
 | CodeQL `/language:java-kotlin` | 0 | 76 | 0 |
 | CodeQL `/language:actions` | 0 | 17 | 0 |
 
-No hay alertas de CodeQL cerradas ni dismissals que registrar todavía.
+El análisis diff-shaped del PR #241 no reportó resultados. El primer análisis de `main` tras el
+merge (2026-12-23) detectó 4 alertas nuevas:
+
+| Alerta | Regla | Severidad | Ruta | Resolución |
+|---|---|---|---|---|
+| #6 | `actions/missing-workflow-permissions` | medium | `.github/workflows/maven.yml:20` | Corregida con `permissions: contents: read` |
+| #7 | `actions/missing-workflow-permissions` | medium | `.github/workflows/notify-monorepo.yml:19` | Corregida con `permissions: {}` (el dispatch usa `MONOREPO_DISPATCH_TOKEN`) |
+| #8 | `actions/missing-workflow-permissions` | medium | `.github/workflows/sonarqube.yml:12` | Corregida con `permissions: contents: read` |
+| #9 | `java/spring-disabled-csrf-protection` | high | `src/main/java/eu/estilolibre/tfgunir/backend/security/WebSecurityConfig.java:96-98` | Dismissed `won't fix`: API stateless con JWT en cabecera Authorization, sin cookies de sesión |
 
 Las 3 alertas históricas de *Code scanning* en este repositorio pertenecen a **SonarCloud** (no a
 CodeQL) y están cerradas: #3 `fixed`, severidad `high` (`githubactions:S7630`,
@@ -63,7 +71,7 @@ CodeQL) y están cerradas: #3 `fixed`, severidad `high` (`githubactions:S7630`,
 
 | Alerta | Regla | Severidad | Ruta | Motivo | Alcance | Fecha / PR |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+| #9 | `java/spring-disabled-csrf-protection` | high | `src/main/java/eu/estilolibre/tfgunir/backend/security/WebSecurityConfig.java:96-98` | API stateless con JWT en cabecera `Authorization`, sin cookies de sesión: CSRF no aplica | Decisión ya documentada en `AGENTS.md` y `docs/security/informe-security-review-2026-11-06.md`; dismissal `won't fix` en GitHub | 2026-12-23 / este PR |
 
 ## Frontera con el resto de la seguridad
 
