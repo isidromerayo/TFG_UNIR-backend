@@ -40,12 +40,16 @@
 # Escaneo profundo de dependencias (requiere NVD_API_KEY; el pom lo lee de ${env.NVD_API_KEY})
 NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
 
+# Stack local con Podman (no usar podman-compose: falla la resolución DNS; exige POSTGRES_PASSWORD y JWT_SECRET en .env)
+./scripts/podman-pod.sh start
+
 # Seguridad local (build + SBOM + OSV + Trivy + Grype si están instalados + recheck)
 ./scripts/security-check.sh
 ./scripts/check-accepted-advisories.sh
 ```
-- Los tests usan H2 en memoria (configuración de test y perfil `test`) con `src/test/resources/data.sql`; no requieren PostgreSQL ni Testcontainers.
-- `README.md` puede quedarse atrás en versiones; el `pom.xml`, los workflows y `scripts/` son la fuente fiable.
+- Los tests usan H2 en memoria (`src/test/resources/application-test.properties` con perfil `test` y `data.sql`); no requieren PostgreSQL ni Testcontainers. Los IT usan `@ActiveProfiles("test")`; `LoginRateLimiterIT` y `TokenServiceTest` sobrescriben propiedades con `@TestPropertySource`.
+- **Los IT solo se ejecutan con el perfil `integration-tests`**: `./mvnw verify` sin perfil solo corre tests unitarios. En CI, `.github/workflows/maven.yml` lanza `mvn verify --file pom.xml` (solo UT) y `.github/workflows/sonarqube.yml` es quien ejecuta `mvn -B clean verify -Pintegration-tests`.
+- `README.md` puede quedarse atrás en versiones; el `pom.xml`, los workflows y `scripts/` son la fuente fiable. `.kiro/steering/` también está desactualizado (Boot 3.4.12, MariaDB, `-DskipUTs`): prevalecen este `AGENTS.md`, el `pom.xml` y los workflows.
 
 ## Reglas no negociables
 1. **TDD obligatorio**: primero un test que falle, luego el código de producción.
@@ -72,6 +76,7 @@ NVD_API_KEY=$NVD_API_KEY ./mvnw -Pdependency-check dependency-check:check
 Workflow `.github/workflows/release.yml` (`workflow_dispatch`):
 1. Actions → *Release* → *Run workflow* con `release_version` (X.Y.Z) y `next_version` (X.Y.Z). Con `dry_run=true` prepara el release sin push, sin Docker y sin GitHub Release.
 2. Ejecuta `mvn release:prepare`, sube `main` y el tag `vX.Y.Z`, construye el jar desde el tag, publica `spring-backend-tfg:X.Y.Z` + `latest` en Docker Hub y crea la GitHub Release con notas generadas.
+3. La GitHub Release dispara `.github/workflows/deploy.yml` (despliegue en Coolify vía Tailscale; secretos `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `COOLIFY_HOST`, `COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`). Si faltan secretos, ese workflow se omite con warning y queda el poller de la LAN. También admite `workflow_dispatch` con `tag=X.Y.Z`.
 
 Secretos necesarios: `RELEASE_TOKEN` (PAT con *Contents: Read and write*; `main` tiene branch protection y el `GITHUB_TOKEN` del workflow no puede hacer push directo), `DOCKER_HUB_USERNAME` y `DOCKER_HUB_TOKEN`. Guía completa: `docs/releases/RELEASE_WORKFLOW.md`.
 
@@ -100,7 +105,7 @@ gh workflow run "Release" --repo isidromerayo/TFG_UNIR-backend \
 
 ### Manual (respaldo)
 ```bash
-mvn release:prepare
+./mvnw release:prepare
 git checkout vX.Y.Z && ./mvnw clean package -Dmaven.test.skip=true
 ./scripts/publish-images.sh --dry-run   # verificar antes de publicar
 ./scripts/publish-images.sh
@@ -115,7 +120,7 @@ Actualizar la documentación afectada **antes del commit**:
 |----------------|-----------------------|
 | Endpoint REST nuevo/modificado | `README.md` (sección API), anotaciones Swagger |
 | Script nuevo en `scripts/` | `scripts/README.md` |
-| Cambio en Docker/Dockerfile | `docs/docker/DOCKER_IMAGES_GUIDE.md`, `docker-compose.yml` |
+| Cambio en Docker/Dockerfile | `docs/docker/DOCKER_IMAGES_GUIDE.md`, `docker-compose.yml` y `scripts/podman-pod.sh` (pins de imágenes) |
 | Cambio de seguridad | `docs/security/` correspondiente, `AGENTS.md` (vulnerabilidades conocidas) |
 | Subida de dependencia | versiones en `pom.xml`, sección Stack de `AGENTS.md`, `README.md` (stack y comandos), `docs/docker/DOCKER_IMAGES_GUIDE.md` si afecta a imágenes |
 | Funcionalidad o corrección nueva | `README.md` si es visible para el usuario |
