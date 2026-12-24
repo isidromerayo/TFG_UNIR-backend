@@ -1,0 +1,21 @@
+# Excepciones de OSV Scanner (SCA sobre el SBOM del JAR).
+#
+# Formato:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-XXXX-XXXX-XXXX"
+#   reason = "motivo y alcance"
+#
+# Regla: cada [[IgnoredVulns]] DEBE tener una entrada con el mismo `id` en
+# docs/security/accepted-advisories.md. scripts/check-accepted-advisories.sh
+# falla si falta, y sólo se admite mientras no exista parche upstream.
+#
+# Historial:
+#   - GHSA-j78m-9g88-c867 / CVE-2026-142242 (jjwt-impl 0.13.0): aceptado el
+#     2026-12-24. Sin fix upstream: 0.13.0 (20-08-2025) es la última versión
+#     publicada y afecta a todas las anteriores. El backend sólo valida JWS
+#     HS256 con parseSignedClaims; no procesa JWE ni descomprime payloads.
+
+[[IgnoredVulns]]
+id = "GHSA-j78m-9g88-c867"
+reason = "Sin fix upstream: jjwt 0.13.0 es la última versión publicada. El backend sólo valida JWS HS256 con parseSignedClaims; no procesa JWE comprimidos."

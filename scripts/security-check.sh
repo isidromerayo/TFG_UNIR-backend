@@ -86,7 +86,8 @@ elif [ "${SBOM_READY}" -ne 1 ]; then
     echo -e "${YELLOW}⚠️  Sin SBOM: se omite OSV Scanner${NC}"
 else
     # `-L` escanea el SBOM CycloneDX (el flag largo `--sbom` está deprecado en v2.x).
-    if osv-scanner scan source -L sbom.cdx.json --format=table 2>&1; then
+    # `--config` aplica las excepciones auditadas (osv-scanner.toml).
+    if osv-scanner scan source -L sbom.cdx.json --config=osv-scanner.toml --format=table 2>&1; then
         echo -e "${GREEN}✅ OSV Scanner: sin vulnerabilidades${NC}"
     else
         echo -e "${RED}❌ OSV Scanner: vulnerabilidades detectadas (ver arriba)${NC}"

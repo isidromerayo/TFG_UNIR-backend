@@ -7,9 +7,12 @@
 # docs/security/accepted-advisories.md
 #
 # Si OSV ya publica una versión parcheada para nuestro paquete/ecosistema, este
-# script falla: hay que actualizar la dependencia, retirar el silencio
-# (pnpm.auditConfig.ignoreCves / ACCEPTED del gate / dismissal de Dependabot) y
-# borrar la entrada del registro en la misma iteración.
+# script falla: hay que actualizar la dependencia (o el override) y retirar el
+# silencio en la misma iteración (borrar la entrada del registro y retirar la
+# regla equivalente de .grype.yaml / osv-scanner.toml).
+#
+# También falla si .grype.yaml o osv-scanner.toml contienen una regla de
+# excepción sin su entrada correspondiente en el registro.
 #
 # Uso:      ./scripts/check-accepted-advisories.sh [ruta-al-registro]
 # Requiere: bash, curl, jq  (OSV_API=https://api.osv.dev configurable)
@@ -63,9 +66,34 @@ if [ -f "$GRYPE_CONFIG" ]; then
   done <<< "$GRYPE_IDS"
 fi
 
+# --- Consistencia con las reglas de OSV Scanner --------------------------
+# Mismo criterio que Grype: cada `[[IgnoredVulns]]` de osv-scanner.toml debe
+# tener una entrada con el mismo id en el registro.
+OSV_CONFIG="${OSV_CONFIG:-osv-scanner.toml}"
+if [ -f "$OSV_CONFIG" ]; then
+  OSV_IDS="$(awk '
+    /^[[:space:]]*\[\[IgnoredVulns\]\][[:space:]]*$/ { in_block = 1; next }
+    /^[[:space:]]*\[/ { in_block = 0 }
+    in_block && /^[[:space:]]*id[[:space:]]*=/ {
+      sub(/^[[:space:]]*id[[:space:]]*=[[:space:]]*/, "")
+      sub(/[[:space:]]*#.*$/, "")
+      gsub(/["\047]/, "")
+      print
+    }
+  ' "$OSV_CONFIG")"
+  while IFS= read -r OID; do
+    [ -n "$OID" ] || continue
+    if ! printf '%s' "$REGISTRY_JSON" | jq -e --arg id "$OID" \
+      '[.advisories[]? | select(.id == $id)] | length > 0' >/dev/null 2>&1; then
+      echo "❌ $OID: regla de OSV en $OSV_CONFIG sin entrada en $REGISTRY."
+      FAILS=$((FAILS + 1))
+    fi
+  done <<< "$OSV_IDS"
+fi
+
 if [ "$TOTAL" -eq 0 ]; then
   if [ "$FAILS" -gt 0 ]; then
-    echo "❌ $FAILS regla(s) de Grype sin entrada en el registro."
+    echo "❌ $FAILS regla(s) de Grype/OSV sin entrada en el registro."
     exit 1
   fi
   echo "✅ No hay advisories aceptados: nada que revisar."
