@@ -52,6 +52,9 @@ Documentación relacionada con seguridad, autenticación y migración a BCrypt.
 
 ### Informes de vulnerabilidades
 
+- **[informe-vulnerabilidades-2026-12-24.md](informe-vulnerabilidades-2026-12-24.md)** - Fallo del SCA programado del 24/12/2026
+  - OSV Scanner marca `GHSA-j78m-9g88-c867` / CVE-2026-142242 en `jjwt-impl` 0.13.0 (HIGH, sin parche upstream)
+  - El backend sólo valida JWS HS256 con `parseSignedClaims` (no procesa JWE comprimidos): se acepta con excepción auditada en `osv-scanner.toml` + registro
 - **[informe-vulnerabilidades-2026-12-18.md](informe-vulnerabilidades-2026-12-18.md)** - Revisión de los avisos de Spring del 17/12/2026
   - Bump de Boot 4.1.3 → 4.1.4: Framework 7.0.12, Security 7.1.4, Jackson 3.1.9, Hibernate 7.4.18 y Data 2026.0.4
   - Tomcat 11.0.30 y pgjdbc 42.7.15 pasan al BOM (se retiran overrides); jaxb 4.0.10 se mantiene
@@ -150,8 +153,8 @@ boolean matches = passwordEncoder.matches(password, storedHash);
 
 - **[accepted-advisories.md](accepted-advisories.md)** — registro de CVEs aceptados porque no existe
   versión parcheada, y su revisión automática
-  (`../../scripts/check-accepted-advisories.sh`, paso del workflow OWASP). Estado actual: sin
-  advisories aceptados.
+  (`../../scripts/check-accepted-advisories.sh`, paso del workflow OWASP). Estado actual: 1
+  advisory aceptado (`GHSA-j78m-9g88-c867`).
 
 ## 📊 Estado Actual
 
