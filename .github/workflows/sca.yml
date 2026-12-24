@@ -166,6 +166,8 @@ jobs:
       # Gate duro: cualquier vulnerabilidad no aceptada hace fallar el job.
       # `-L` escanea el SBOM CycloneDX sin resolver dependencias contra Maven
       # Central (el flag largo `--sbom` está deprecado en v2.x).
+      # `--config` aplica las excepciones auditadas (osv-scanner.toml), que
+      # deben tener su entrada equivalente en docs/security/accepted-advisories.md.
       - name: OSV Scanner
         id: osv
         uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
@@ -173,6 +175,7 @@ jobs:
           scan-args: |-
             -L
             backend-sbom.cdx.json
+            --config=osv-scanner.toml
             --format=json
             --output-file=osv-report.json
 

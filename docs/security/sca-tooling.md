@@ -48,8 +48,9 @@ casos se genera con Syft desde la imagen etiquetada.
   vulnerabilidades **y secretos** por defecto; se ejecuta con `--offline-scan` para que el parser de
   `pom.xml` no resuelva dependencias contra Maven Central) y `config` (misconfiguraciones, cobertura
   nueva).
-- **OSV Scanner**: gate duro sobre el SBOM; el recheck de advisories aceptados se ejecuta en los
-  tres jobs.
+- **OSV Scanner**: gate duro sobre el SBOM (cualquier vulnerabilidad no aceptada bloquea, tenga o
+  no parche). Las excepciones auditadas viven en `osv-scanner.toml` y se pasan con
+  `--config=osv-scanner.toml`; el recheck de advisories aceptados se ejecuta en los tres jobs.
 
 Frontera con el resto del SCA:
 
@@ -86,15 +87,15 @@ El cron `0 2 * * *` ejecuta el SCA del repositorio y escanea las imágenes ya pu
 # Equivalente directo (construye el JAR y genera el SBOM que comparten los tres scanners):
 ./mvnw -B package -DskipTests
 syft file:target/backend.jar -o cyclonedx-json > sbom.cdx.json
-osv-scanner scan source -L sbom.cdx.json
+osv-scanner scan source -L sbom.cdx.json --config=osv-scanner.toml
 trivy sbom --offline-scan --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed sbom.cdx.json
 trivy fs --scanners secret --offline-scan .
 grype sbom:sbom.cdx.json --config .grype.yaml --only-fixed --fail-on high
 ```
 
-Las excepciones viven en `.grype.yaml` y **siempre** se registran en
-`docs/security/accepted-advisories.md`; `scripts/check-accepted-advisories.sh` falla si falta la
-entrada o si ya existe parche.
+Las excepciones viven en `.grype.yaml` (Grype) y `osv-scanner.toml` (OSV Scanner) y **siempre** se
+registran en `docs/security/accepted-advisories.md`; `scripts/check-accepted-advisories.sh` falla
+si falta la entrada o si ya existe parche.
 
 Las excepciones que OSV todavía no conoce se marcan con `"source": "grype"`, `"mavenGroup"` y
 `"fixedVersion"`. En ese caso el script no consulta OSV: comprueba si la versión parcheada ya está
