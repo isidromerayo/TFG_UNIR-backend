@@ -9,8 +9,8 @@ literales en los workflows); `scripts/security-check.sh` comprueba que las versi
 coinciden y **falla** si no, porque el veredicto dejaría de ser comparable con CI.
 
 La versión de OSV Scanner se declara una sola vez en `OSV_VERSION` del `.security-tools.env` del
-monorepo (hoy `2.8.0`): los workflows de los cuatro repositorios fijan `osv-scanner-action` con
-`# v2.8.0` y las pistas locales de `scripts/security-check.sh` usan la misma versión.
+monorepo (hoy `2.8.1`): los workflows de los cuatro repositorios fijan `osv-scanner-action` con
+`# v2.8.1` y las pistas locales de `scripts/security-check.sh` usan la misma versión.
 `scripts/sca-audit.sh` del monorepo falla ante cualquier deriva entre esos pines y `OSV_VERSION`.
 
 ## Imágenes base fijadas
